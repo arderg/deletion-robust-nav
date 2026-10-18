@@ -1,0 +1,5 @@
+p=0.01 build=32s vacuum=18.0s reindex=29.2s R@ef40 base=0.977 dead=0.977 vac=0.975 reidx=0.978
+p=0.05 build=35s vacuum=51.2s reindex=30.9s R@ef40 base=0.975 dead=0.975 vac=0.977 reidx=0.980
+p=0.10 build=32s vacuum=58.7s reindex=27.8s R@ef40 base=0.976 dead=0.975 vac=0.979 reidx=0.976
+p=0.20 build=32s vacuum=74.1s reindex=24.0s R@ef40 base=0.979 dead=0.981 vac=0.988 reidx=0.986
+EXIT 0
