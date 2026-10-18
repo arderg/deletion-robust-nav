@@ -1,7 +1,8 @@
 """Experiment 3 -- does the structural certificate track retrieval quality?
 
-SIFT10K base (10,000 x 128), 100 held-out queries, exact top-10 recomputed over the
-surviving subset. Certificate and greedy objective use a SAMPLED target set
+Default: SIFT10K base (10,000 x 128), 100 held-out queries, exact top-10 recomputed
+over the surviving subset. Larger runs: --data sift|glove|gist --n 100000 (ANN-Benchmarks
+subsets, see common.vectors). Certificate and greedy objective use a SAMPLED target set
 (|T| = 1000) -- it certifies only those (u, t) requirements.
 
 Deletion is physical: a deleted vertex can be neither expanded nor returned.
@@ -9,12 +10,12 @@ References: logical deletion (tombstones kept for routing), local repair in the
 style of FreshDiskANN's delete consolidation (our reimplementation, alpha=1.2), and
 a full Faiss NSG rebuild on the survivors.
 """
-import os
+import argparse
 import time
 
 import numpy as np
 
-from common import SIFT, base_graph, save
+from common import base_graph, save, vectors
 from drnav import augment, graphs
 from drnav.core import Instance, add_edges, degree_stats, sole_witness_counts, sqdist
 from drnav.simulate import beam_search, exact_knn, failures_after, padded
@@ -57,18 +58,32 @@ def entry_for(X, entry, alive):
     return int(ids[sqdist(X[entry:entry + 1], X[ids]).argmin()])
 
 
+def mem_mb(adj, inst, C):
+    """Memory of each component, as stored here (int64 ids, float64 distances)."""
+    return {"mem_graph_mb": sum(a.nbytes for a in adj) / 2 ** 20,
+            "mem_candidates_mb": sum(c.nbytes for c in C) / 2 ** 20,
+            "mem_target_dists_mb": inst.DT.nbytes / 2 ** 20}
+
+
 def main():
-    X = graphs.read_fvecs(os.path.join(SIFT, "siftsmall_base.fvecs")).astype(np.float64)
-    Q = graphs.read_fvecs(os.path.join(SIFT, "siftsmall_query.fvecs")).astype(np.float64)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default="siftsmall", choices=["siftsmall", "sift", "glove", "gist"])
+    ap.add_argument("--n", type=int, default=None)
+    ap.add_argument("--targets", type=int, default=1000)
+    ap.add_argument("--graphs", default="nsg32,hnsw16")
+    args = ap.parse_args()
+    X, Q = vectors(args.data, args.n)
     n = len(X)
+    tag = "" if args.data == "siftsmall" else f"_{args.data}{n // 1000}k"
+    print(f"data={args.data} n={n} dim={X.shape[1]} queries={len(Q)} |T|={args.targets}", flush=True)
     rng = np.random.default_rng(0)
-    T = np.sort(rng.choice(n, 1000, replace=False))
+    T = np.sort(rng.choice(n, args.targets, replace=False))
     inst = Instance(X, targets=T)
     route_T = T[rng.choice(len(T), 200, replace=False)]
     route_cols = inst.tpos[route_T]
     rows = []
 
-    for gname in ["nsg32", "hnsw16"]:
+    for gname in args.graphs.split(","):
         t0 = time.perf_counter()
         adj0, entry0, label = base_graph(gname, X)
         build_s = time.perf_counter() - t0
@@ -89,7 +104,7 @@ def main():
             Dv = inst.deficits(adj, 1)
             info[vname] = {"aug_seconds": secs, "sampled_violating_pairs": int((Dv > 0).sum()),
                            "sampled_residual_deficit": int(Dv.sum()), **degree_stats(adj),
-                           "crit": sole_witness_counts(inst, adj)}
+                           **mem_mb(adj, inst, C), "crit": sole_witness_counts(inst, adj)}
             print(f"[{gname}] {vname:22s} viol={info[vname]['sampled_violating_pairs']:7d} "
                   f"deficit={info[vname]['sampled_residual_deficit']:7d} E={info[vname]['edges']} "
                   f"maxdeg={info[vname]['max_deg']} t={secs:.1f}s", flush=True)
@@ -110,7 +125,8 @@ def main():
                 ent = entry_for(X, entry0, alive)
                 A = padded(adj)
                 fails, pairs = failures_after(inst.DT[:, route_cols], adj, dele, targets=route_T, A=A)
-                row = {"graph": gname, "variant": vname, "deletion": kind, "del_frac": p, "del_seed": s,
+                row = {"data": args.data, "n": n, "graph": gname, "variant": vname, "deletion": kind,
+                       "del_frac": p, "del_seed": s,
                        "greedy_route_fail": fails / pairs,
                        **{k: v for k, v in info[vname].items() if k != "crit"}}
                 for L in LS:
@@ -135,7 +151,7 @@ def main():
                         full[ids[i]] = ids[a]
                     ref["rebuild"] = (full, alive, int(ids[sub_ep]), rb_s)
                 for rname, (radj, routable, rent, rsec) in ref.items():
-                    rr = {"graph": gname, "variant": f"ref:{rname}", "deletion": kind, "del_frac": p,
+                    rr = {"data": args.data, "n": n, "graph": gname, "variant": f"ref:{rname}", "deletion": kind, "del_frac": p,
                           "del_seed": s, "ref_seconds": rsec, "base_build_seconds": build_s, **degree_stats(radj)}
                     for L in LS:
                         rec, nd = run_queries(X, radj, Q, gt, alive, routable, rent, L)
@@ -143,7 +159,7 @@ def main():
                     rows.append(rr)
                     print(f"[{gname}] {kind:6s} p={p:.2f} s{s} {'ref:' + rname:22s} t={rsec:.1f}s "
                           + " ".join(f"R@L{L}={rr[f'recall@{L}']:.3f}/{rr[f'ndist@{L}']:.0f}" for L in LS), flush=True)
-            save("exp3_retrieval.json", rows)
+            save(f"exp3_retrieval{tag}.json", rows)
 
 
 if __name__ == "__main__":

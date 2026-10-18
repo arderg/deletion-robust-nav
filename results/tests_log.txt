@@ -1,0 +1,4 @@
+iff agreement {f: [cert=False, cert=True]}: {1: [479, 421], 2: [166, 134]}
+pairwise necessity cases checked: 1383
+all tests passed
+tests exit 0

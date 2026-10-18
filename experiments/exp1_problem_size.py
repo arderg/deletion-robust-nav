@@ -8,11 +8,14 @@ For several point sets and real/standard base graphs:
   * oracle cost: the exact minimum number of added edges for full f=1
     robustness (per-source MILP, exact), versus greedy-to-feasibility.
 """
+import json
+import os
+import sys
 import time
 
 import numpy as np
 
-from common import base_graph, dataset, save
+from common import RESULTS, base_graph, dataset, save
 from drnav import augment
 from drnav.core import Instance, add_edges, certificate, degree_stats
 from drnav.core import sole_witness_counts
@@ -24,8 +27,13 @@ GRAPHS = ["knn8", "mrng16", "nsg16", "hnsw8"]
 
 
 def main():
+    """`python exp1_problem_size.py sift` reruns only those datasets and merges the rows
+    into the existing results file."""
+    only = set(sys.argv[1:])
     rows = []
     for ds, n in CASES:
+        if only and ds not in only:
+            continue
         X = dataset(ds, n, seed=0)
         inst = Instance(X)
         for gname in GRAPHS:
@@ -65,14 +73,22 @@ def main():
                 damage = np.array([per_x[x] for x in range(n)])
                 row["spearman_plain_crit_vs_damage"] = float(spearmanr(sole_witness_counts(inst, adj), damage)[0])
                 row["spearman_load_crit_vs_damage"] = float(spearmanr(critw, damage)[0])
-            # oracle cost of full f=1 robustness
-            mode = "all" if n <= 300 else "knn"
-            C = augment.candidates(inst, adj, mode, k=32)
+            # oracle cost of full f=1 robustness: every missing edge is admissible, so the
+            # per-source covers are always feasible (the direct edge u->t satisfies (u,t))
+            C = augment.candidates(inst, adj, "all")
             pv = augment.exact_per_vertex(inst, adj, 1, C, kmax=0)
             Ks = [p["K"] for p in pv]
-            row["candidates"] = mode if mode == "all" else "32-NN + 2-hop"
-            row["exact_min_add_f1"] = int(sum(k for k in Ks if k is not None))
-            row["exact_infeasible_sources"] = int(sum(k is None for k in Ks))
+            row["candidates"] = "all"
+            row["exact_min_add_f1"] = int(sum(Ks))
+            if n > 300:   # what a practical local pool (32-NN + 2-hop) can and cannot fix
+                C_loc = augment.candidates(inst, adj, "knn", k=32)
+                pv_loc = augment.exact_per_vertex(inst, adj, 1, C_loc, kmax=0)
+                ok = [p["K"] is not None for p in pv_loc]
+                row["local_infeasible_sources"] = int(len(ok) - sum(ok))
+                row["local_min_add_f1_feasible_sources"] = int(sum(p["K"] for p in pv_loc if p["K"] is not None))
+                row["all_min_add_f1_same_sources"] = int(sum(k for k, o in zip(Ks, ok) if o))
+                le, _ = augment.greedy_capped(inst, adj, 1, C_loc, 0, until_feasible=True)
+                row["local_greedy_residual_deficit"] = certificate(inst, add_edges(adj, le), 1)["total_deficit"]
             g_edges, g_time = augment.greedy_capped(inst, adj, 1, C, 0, until_feasible=True)
             row["greedy_add_f1"] = len(g_edges)
             row["greedy_time_s"] = g_time
@@ -89,9 +105,16 @@ def main():
                   f"worst1={row['fail_after_1_worst_scanned']:.4f} attack={row['fail_after_cert_attack']:.4f} "
                   f"loadatk={row['fail_after_load_attack']:.4f} "
                   f"minAdd1={row['exact_min_add_f1']} (+{100 * row['exact_min_add_f1'] / row['edges']:.0f}%) "
-                  f"greedy={row['greedy_add_f1']} infeas={row['exact_infeasible_sources']} "
+                  f"greedy={row['greedy_add_f1']} local_infeas={row.get('local_infeasible_sources', '-')} "
                   f"[{row['seconds']:.0f}s]", flush=True)
-    save("exp1_problem_size.json", rows)
+            if only:
+                path = os.path.join(RESULTS, "exp1_problem_size.json")
+                old = json.load(open(path)) if os.path.exists(path) else []
+                key = lambda r: (r["dataset"], r["n"], r["graph"])  # noqa: E731
+                new = {key(r) for r in rows}
+                save("exp1_problem_size.json", [r for r in old if key(r) not in new] + rows)
+    if not only:
+        save("exp1_problem_size.json", rows)
 
 
 if __name__ == "__main__":

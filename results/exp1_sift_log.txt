@@ -1,0 +1,5 @@
+sift          n= 1000 knn8    E=  8000 viol0=0.078 viol1=0.187 fail0=0.8601 rand1=0.8603 worst1=0.8645 attack=0.8620 loadatk=0.8645 minAdd1=6605 (+83%) greedy=7417 local_infeas=836 [493s]
+sift          n= 1000 mrng16  E=  6450 viol0=0.049 viol1=0.173 fail0=0.6066 rand1=0.6070 worst1=0.6083 attack=0.6120 loadatk=0.6146 minAdd1=6502 (+101%) greedy=7393 local_infeas=662 [540s]
+sift          n= 1000 nsg16   E= 10903 viol0=0.015 viol1=0.061 fail0=0.2836 rand1=0.2840 worst1=0.2876 attack=0.3044 loadatk=0.2991 minAdd1=4347 (+40%) greedy=4734 local_infeas=240 [134s]
+sift          n= 1000 hnsw8   E=  9224 viol0=0.031 viol1=0.106 fail0=0.4619 rand1=0.4623 worst1=0.4687 attack=0.4626 loadatk=0.4719 minAdd1=5453 (+59%) greedy=6042 local_infeas=391 [291s]
+EXIT 0

@@ -1,0 +1,285 @@
+data=sift n=100000 dim=128 queries=100 |T|=1000
+WARNING: the input knn graph has 143 invalid entries
+[nsg32] none                   viol=1850714 deficit=2332251 E=1906600 maxdeg=32 t=0.0s
+[nsg32] random@0.1             viol=1613690 deficit=2047324 E=2097260 maxdeg=39 t=1.4s
+[nsg32] nearest_deficit@0.1    viol=1594764 deficit=2027526 E=2097260 maxdeg=35 t=2.5s
+[nsg32] greedy@0.1             viol= 823922 deficit=1060980 E=2097260 maxdeg=41 t=30.5s
+[nsg32] random@0.25            viol=1378737 deficit=1758737 E=2383250 maxdeg=42 t=1.8s
+[nsg32] nearest_deficit@0.25   viol=1363845 deficit=1744492 E=2383250 maxdeg=38 t=2.9s
+[nsg32] greedy@0.25            viol= 805551 deficit=1040150 E=2118090 maxdeg=41 t=33.1s
+[nsg32] none   p=0.00 s0 none                   route_fail=0.3597 R@L32=0.966/647 R@L64=0.995/1034
+[nsg32] none   p=0.00 s0 ref:logical            t=0.0s R@L32=0.966/647 R@L64=0.995/1034
+[nsg32] none   p=0.00 s0 random@0.1             route_fail=0.3561 R@L32=0.967/674 R@L64=0.996/1076
+[nsg32] none   p=0.00 s0 nearest_deficit@0.1    route_fail=0.3550 R@L32=0.970/671 R@L64=0.995/1070
+[nsg32] none   p=0.00 s0 greedy@0.1             route_fail=0.3028 R@L32=0.965/673 R@L64=0.995/1075
+[nsg32] none   p=0.00 s0 random@0.25            route_fail=0.3488 R@L32=0.966/716 R@L64=0.996/1141
+[nsg32] none   p=0.00 s0 nearest_deficit@0.25   route_fail=0.3511 R@L32=0.974/715 R@L64=0.995/1131
+[nsg32] none   p=0.00 s0 greedy@0.25            route_fail=0.2978 R@L32=0.965/676 R@L64=0.995/1079
+[nsg32] random p=0.01 s0 none                   route_fail=0.3667 R@L32=0.966/642 R@L64=0.997/1024
+WARNING: the input knn graph has 138 invalid entries
+[nsg32] random p=0.01 s0 ref:logical            t=0.0s R@L32=0.965/647 R@L64=0.995/1034
+[nsg32] random p=0.01 s0 ref:repair             t=11.2s R@L32=0.963/668 R@L64=0.997/1068
+[nsg32] random p=0.01 s0 ref:rebuild            t=29.5s R@L32=0.965/646 R@L64=0.997/1033
+[nsg32] random p=0.01 s0 random@0.1             route_fail=0.3631 R@L32=0.967/668 R@L64=0.997/1066
+[nsg32] random p=0.01 s0 nearest_deficit@0.1    route_fail=0.3614 R@L32=0.970/665 R@L64=0.996/1060
+[nsg32] random p=0.01 s0 greedy@0.1             route_fail=0.3093 R@L32=0.965/666 R@L64=0.997/1064
+[nsg32] random p=0.01 s0 random@0.25            route_fail=0.3549 R@L32=0.966/710 R@L64=0.997/1131
+[nsg32] random p=0.01 s0 nearest_deficit@0.25   route_fail=0.3576 R@L32=0.973/709 R@L64=0.996/1120
+[nsg32] random p=0.01 s0 greedy@0.25            route_fail=0.3040 R@L32=0.963/668 R@L64=0.997/1068
+[nsg32] random p=0.01 s1 none                   route_fail=0.3625 R@L32=0.966/640 R@L64=0.995/1024
+WARNING: the input knn graph has 141 invalid entries
+[nsg32] random p=0.01 s1 ref:logical            t=0.0s R@L32=0.967/647 R@L64=0.996/1034
+[nsg32] random p=0.01 s1 ref:repair             t=11.2s R@L32=0.961/666 R@L64=0.997/1066
+[nsg32] random p=0.01 s1 ref:rebuild            t=27.9s R@L32=0.958/636 R@L64=0.994/1024
+[nsg32] random p=0.01 s1 random@0.1             route_fail=0.3593 R@L32=0.967/667 R@L64=0.996/1066
+[nsg32] random p=0.01 s1 nearest_deficit@0.1    route_fail=0.3581 R@L32=0.969/665 R@L64=0.995/1060
+[nsg32] random p=0.01 s1 greedy@0.1             route_fail=0.3048 R@L32=0.966/666 R@L64=0.995/1065
+[nsg32] random p=0.01 s1 random@0.25            route_fail=0.3526 R@L32=0.965/708 R@L64=0.996/1130
+[nsg32] random p=0.01 s1 nearest_deficit@0.25   route_fail=0.3541 R@L32=0.974/707 R@L64=0.996/1121
+[nsg32] random p=0.01 s1 greedy@0.25            route_fail=0.3000 R@L32=0.966/669 R@L64=0.995/1069
+[nsg32] attack p=0.01 s0 none                   route_fail=0.4508 R@L32=0.965/656 R@L64=0.996/1043
+WARNING: the input knn graph has 143 invalid entries
+[nsg32] attack p=0.01 s0 ref:logical            t=0.0s R@L32=0.966/647 R@L64=0.995/1034
+[nsg32] attack p=0.01 s0 ref:repair             t=8.7s R@L32=0.971/681 R@L64=0.996/1077
+[nsg32] attack p=0.01 s0 ref:rebuild            t=27.8s R@L32=0.967/635 R@L64=0.996/1020
+[nsg32] attack p=0.01 s0 random@0.1             route_fail=0.4516 R@L32=0.967/692 R@L64=0.997/1091
+[nsg32] attack p=0.01 s0 nearest_deficit@0.1    route_fail=0.4444 R@L32=0.975/689 R@L64=0.996/1086
+[nsg32] attack p=0.01 s0 greedy@0.1             route_fail=0.3943 R@L32=0.968/680 R@L64=0.996/1079
+[nsg32] attack p=0.01 s0 random@0.25            route_fail=0.4454 R@L32=0.968/736 R@L64=0.996/1156
+[nsg32] attack p=0.01 s0 nearest_deficit@0.25   route_fail=0.4391 R@L32=0.978/732 R@L64=0.996/1147
+[nsg32] attack p=0.01 s0 greedy@0.25            route_fail=0.3889 R@L32=0.968/684 R@L64=0.996/1083
+[nsg32] random p=0.05 s0 none                   route_fail=0.4025 R@L32=0.966/625 R@L64=0.995/993
+WARNING: the input knn graph has 133 invalid entries
+[nsg32] random p=0.05 s0 ref:logical            t=0.0s R@L32=0.965/647 R@L64=0.995/1034
+[nsg32] random p=0.05 s0 ref:repair             t=40.3s R@L32=0.973/742 R@L64=0.997/1167
+[nsg32] random p=0.05 s0 ref:rebuild            t=25.9s R@L32=0.965/633 R@L64=0.993/1016
+[nsg32] random p=0.05 s0 random@0.1             route_fail=0.3964 R@L32=0.970/653 R@L64=0.995/1035
+[nsg32] random p=0.05 s0 nearest_deficit@0.1    route_fail=0.3931 R@L32=0.968/650 R@L64=0.994/1031
+[nsg32] random p=0.05 s0 greedy@0.1             route_fail=0.3344 R@L32=0.968/653 R@L64=0.995/1033
+[nsg32] random p=0.05 s0 random@0.25            route_fail=0.3865 R@L32=0.970/700 R@L64=0.994/1100
+[nsg32] random p=0.05 s0 nearest_deficit@0.25   route_fail=0.3856 R@L32=0.971/687 R@L64=0.994/1088
+[nsg32] random p=0.05 s0 greedy@0.25            route_fail=0.3281 R@L32=0.969/656 R@L64=0.995/1037
+[nsg32] random p=0.05 s1 none                   route_fail=0.3957 R@L32=0.958/618 R@L64=0.994/987
+WARNING: the input knn graph has 123 invalid entries
+[nsg32] random p=0.05 s1 ref:logical            t=0.0s R@L32=0.966/647 R@L64=0.994/1034
+[nsg32] random p=0.05 s1 ref:repair             t=40.4s R@L32=0.970/735 R@L64=0.996/1157
+[nsg32] random p=0.05 s1 ref:rebuild            t=26.4s R@L32=0.970/629 R@L64=0.995/1014
+[nsg32] random p=0.05 s1 random@0.1             route_fail=0.3935 R@L32=0.961/646 R@L64=0.994/1029
+[nsg32] random p=0.05 s1 nearest_deficit@0.1    route_fail=0.3887 R@L32=0.963/640 R@L64=0.994/1023
+[nsg32] random p=0.05 s1 greedy@0.1             route_fail=0.3366 R@L32=0.960/645 R@L64=0.994/1027
+[nsg32] random p=0.05 s1 random@0.25            route_fail=0.3833 R@L32=0.961/684 R@L64=0.993/1090
+[nsg32] random p=0.05 s1 nearest_deficit@0.25   route_fail=0.3838 R@L32=0.969/685 R@L64=0.994/1081
+[nsg32] random p=0.05 s1 greedy@0.25            route_fail=0.3293 R@L32=0.960/647 R@L64=0.994/1031
+[nsg32] attack p=0.05 s0 none                   route_fail=0.5365 R@L32=0.955/654 R@L64=0.991/1030
+WARNING: the input knn graph has 140 invalid entries
+[nsg32] attack p=0.05 s0 ref:logical            t=0.0s R@L32=0.963/647 R@L64=0.995/1034
+[nsg32] attack p=0.05 s0 ref:repair             t=30.5s R@L32=0.971/739 R@L64=0.996/1160
+[nsg32] attack p=0.05 s0 ref:rebuild            t=26.3s R@L32=0.959/592 R@L64=0.993/975
+[nsg32] attack p=0.05 s0 random@0.1             route_fail=0.5303 R@L32=0.959/679 R@L64=0.992/1070
+[nsg32] attack p=0.05 s0 nearest_deficit@0.1    route_fail=0.5283 R@L32=0.966/684 R@L64=0.993/1072
+[nsg32] attack p=0.05 s0 greedy@0.1             route_fail=0.4868 R@L32=0.966/685 R@L64=0.995/1072
+[nsg32] attack p=0.05 s0 random@0.25            route_fail=0.5183 R@L32=0.960/729 R@L64=0.990/1137
+[nsg32] attack p=0.05 s0 nearest_deficit@0.25   route_fail=0.5167 R@L32=0.960/724 R@L64=0.992/1138
+[nsg32] attack p=0.05 s0 greedy@0.25            route_fail=0.4813 R@L32=0.966/689 R@L64=0.995/1077
+[nsg32] random p=0.10 s0 none                   route_fail=0.4387 R@L32=0.965/600 R@L64=0.994/950
+WARNING: the input knn graph has 120 invalid entries
+[nsg32] random p=0.10 s0 ref:logical            t=0.0s R@L32=0.963/647 R@L64=0.994/1034
+[nsg32] random p=0.10 s0 ref:repair             t=59.5s R@L32=0.970/773 R@L64=0.997/1211
+[nsg32] random p=0.10 s0 ref:rebuild            t=23.2s R@L32=0.970/631 R@L64=0.992/1014
+[nsg32] random p=0.10 s0 random@0.1             route_fail=0.4301 R@L32=0.968/628 R@L64=0.994/992
+[nsg32] random p=0.10 s0 nearest_deficit@0.1    route_fail=0.4248 R@L32=0.967/625 R@L64=0.993/987
+[nsg32] random p=0.10 s0 greedy@0.1             route_fail=0.3667 R@L32=0.969/629 R@L64=0.997/989
+[nsg32] random p=0.10 s0 random@0.25            route_fail=0.4198 R@L32=0.964/670 R@L64=0.994/1051
+[nsg32] random p=0.10 s0 nearest_deficit@0.25   route_fail=0.4168 R@L32=0.970/662 R@L64=0.994/1044
+[nsg32] random p=0.10 s0 greedy@0.25            route_fail=0.3581 R@L32=0.968/632 R@L64=0.997/993
+[nsg32] random p=0.10 s1 none                   route_fail=0.4285 R@L32=0.952/591 R@L64=0.994/941
+WARNING: the input knn graph has 110 invalid entries
+[nsg32] random p=0.10 s1 ref:logical            t=0.0s R@L32=0.963/647 R@L64=0.995/1034
+[nsg32] random p=0.10 s1 ref:repair             t=59.3s R@L32=0.975/762 R@L64=0.997/1200
+[nsg32] random p=0.10 s1 ref:rebuild            t=22.8s R@L32=0.974/626 R@L64=0.996/1008
+[nsg32] random p=0.10 s1 random@0.1             route_fail=0.4223 R@L32=0.957/617 R@L64=0.994/980
+[nsg32] random p=0.10 s1 nearest_deficit@0.1    route_fail=0.4177 R@L32=0.956/614 R@L64=0.994/975
+[nsg32] random p=0.10 s1 greedy@0.1             route_fail=0.3625 R@L32=0.955/618 R@L64=0.994/981
+[nsg32] random p=0.10 s1 random@0.25            route_fail=0.4118 R@L32=0.956/654 R@L64=0.994/1039
+[nsg32] random p=0.10 s1 nearest_deficit@0.25   route_fail=0.4096 R@L32=0.965/656 R@L64=0.994/1033
+[nsg32] random p=0.10 s1 greedy@0.25            route_fail=0.3547 R@L32=0.954/620 R@L64=0.994/984
+[nsg32] attack p=0.10 s0 none                   route_fail=0.5826 R@L32=0.949/631 R@L64=0.992/996
+WARNING: the input knn graph has 138 invalid entries
+[nsg32] attack p=0.10 s0 ref:logical            t=0.0s R@L32=0.964/647 R@L64=0.995/1034
+[nsg32] attack p=0.10 s0 ref:repair             t=46.9s R@L32=0.974/770 R@L64=0.997/1206
+[nsg32] attack p=0.10 s0 ref:rebuild            t=22.0s R@L32=0.960/589 R@L64=0.992/967
+[nsg32] attack p=0.10 s0 random@0.1             route_fail=0.5762 R@L32=0.949/676 R@L64=0.983/1055
+[nsg32] attack p=0.10 s0 nearest_deficit@0.1    route_fail=0.5740 R@L32=0.967/668 R@L64=0.992/1039
+[nsg32] attack p=0.10 s0 greedy@0.1             route_fail=0.5396 R@L32=0.957/663 R@L64=0.995/1040
+[nsg32] attack p=0.10 s0 random@0.25            route_fail=0.5658 R@L32=0.963/723 R@L64=0.994/1116
+[nsg32] attack p=0.10 s0 nearest_deficit@0.25   route_fail=0.5691 R@L32=0.971/711 R@L64=0.993/1101
+[nsg32] attack p=0.10 s0 greedy@0.25            route_fail=0.5313 R@L32=0.956/670 R@L64=0.996/1049
+[nsg32] random p=0.20 s0 none                   route_fail=0.5114 R@L32=0.949/540 R@L64=0.988/852
+WARNING: the input knn graph has 96 invalid entries
+[nsg32] random p=0.20 s0 ref:logical            t=0.0s R@L32=0.964/647 R@L64=0.994/1034
+[nsg32] random p=0.20 s0 ref:repair             t=75.9s R@L32=0.971/793 R@L64=0.994/1222
+[nsg32] random p=0.20 s0 ref:rebuild            t=16.8s R@L32=0.970/619 R@L64=0.993/991
+[nsg32] random p=0.20 s0 random@0.1             route_fail=0.4975 R@L32=0.954/566 R@L64=0.988/892
+[nsg32] random p=0.20 s0 nearest_deficit@0.1    route_fail=0.4904 R@L32=0.951/563 R@L64=0.987/889
+[nsg32] random p=0.20 s0 greedy@0.1             route_fail=0.4280 R@L32=0.953/569 R@L64=0.990/889
+[nsg32] random p=0.20 s0 random@0.25            route_fail=0.4898 R@L32=0.956/602 R@L64=0.988/948
+[nsg32] random p=0.20 s0 nearest_deficit@0.25   route_fail=0.4799 R@L32=0.955/599 R@L64=0.989/939
+[nsg32] random p=0.20 s0 greedy@0.25            route_fail=0.4185 R@L32=0.953/570 R@L64=0.990/892
+[nsg32] random p=0.20 s1 none                   route_fail=0.5095 R@L32=0.938/531 R@L64=0.987/840
+WARNING: the input knn graph has 94 invalid entries
+[nsg32] random p=0.20 s1 ref:logical            t=0.0s R@L32=0.957/647 R@L64=0.994/1034
+[nsg32] random p=0.20 s1 ref:repair             t=76.8s R@L32=0.968/787 R@L64=0.993/1218
+[nsg32] random p=0.20 s1 ref:rebuild            t=18.1s R@L32=0.968/620 R@L64=0.995/992
+[nsg32] random p=0.20 s1 random@0.1             route_fail=0.5002 R@L32=0.945/551 R@L64=0.986/872
+[nsg32] random p=0.20 s1 nearest_deficit@0.1    route_fail=0.4956 R@L32=0.943/549 R@L64=0.986/871
+[nsg32] random p=0.20 s1 greedy@0.1             route_fail=0.4388 R@L32=0.938/551 R@L64=0.986/872
+[nsg32] random p=0.20 s1 random@0.25            route_fail=0.4895 R@L32=0.951/583 R@L64=0.988/926
+[nsg32] random p=0.20 s1 nearest_deficit@0.25   route_fail=0.4872 R@L32=0.953/581 R@L64=0.986/919
+[nsg32] random p=0.20 s1 greedy@0.25            route_fail=0.4316 R@L32=0.939/554 R@L64=0.986/876
+[nsg32] attack p=0.20 s0 none                   route_fail=0.6380 R@L32=0.919/581 R@L64=0.964/907
+WARNING: the input knn graph has 136 invalid entries
+[nsg32] attack p=0.20 s0 ref:logical            t=0.0s R@L32=0.966/647 R@L64=0.995/1034
+[nsg32] attack p=0.20 s0 ref:repair             t=64.7s R@L32=0.962/812 R@L64=0.997/1261
+[nsg32] attack p=0.20 s0 ref:rebuild            t=17.3s R@L32=0.964/565 R@L64=0.993/929
+[nsg32] attack p=0.20 s0 random@0.1             route_fail=0.6329 R@L32=0.929/609 R@L64=0.974/961
+[nsg32] attack p=0.20 s0 nearest_deficit@0.1    route_fail=0.6284 R@L32=0.936/612 R@L64=0.975/956
+[nsg32] attack p=0.20 s0 greedy@0.1             route_fail=0.6060 R@L32=0.928/593 R@L64=0.972/942
+[nsg32] attack p=0.20 s0 random@0.25            route_fail=0.6260 R@L32=0.907/640 R@L64=0.983/1038
+[nsg32] attack p=0.20 s0 nearest_deficit@0.25   route_fail=0.6238 R@L32=0.934/659 R@L64=0.973/1015
+[nsg32] attack p=0.20 s0 greedy@0.25            route_fail=0.5937 R@L32=0.907/586 R@L64=0.952/932
+[hnsw16] none                   viol=6927070 deficit=9241352 E=1445205 maxdeg=32 t=0.0s
+[hnsw16] random@0.1             viol=5746731 deficit=7718984 E=1589725 maxdeg=38 t=1.4s
+[hnsw16] nearest_deficit@0.1    viol=5714609 deficit=7674117 E=1589725 maxdeg=34 t=2.6s
+[hnsw16] greedy@0.1             viol=2203106 deficit=2887100 E=1589725 maxdeg=35 t=29.2s
+[hnsw16] random@0.25            viol=4646905 deficit=6271898 E=1806506 maxdeg=42 t=1.7s
+[hnsw16] nearest_deficit@0.25   viol=4654592 deficit=6283594 E=1806506 maxdeg=36 t=2.9s
+[hnsw16] greedy@0.25            viol=1776519 deficit=2389927 E=1806506 maxdeg=42 t=48.1s
+[hnsw16] none   p=0.00 s0 none                   route_fail=0.7130 R@L32=0.850/559 R@L64=0.941/879
+[hnsw16] none   p=0.00 s0 ref:logical            t=0.0s R@L32=0.850/559 R@L64=0.941/879
+[hnsw16] none   p=0.00 s0 random@0.1             route_fail=0.7004 R@L32=0.864/578 R@L64=0.982/924
+[hnsw16] none   p=0.00 s0 nearest_deficit@0.1    route_fail=0.6898 R@L32=0.933/585 R@L64=0.983/900
+[hnsw16] none   p=0.00 s0 greedy@0.1             route_fail=0.6429 R@L32=0.923/564 R@L64=0.981/880
+[hnsw16] none   p=0.00 s0 random@0.25            route_fail=0.6852 R@L32=0.918/629 R@L64=0.982/969
+[hnsw16] none   p=0.00 s0 nearest_deficit@0.25   route_fail=0.6754 R@L32=0.933/617 R@L64=0.985/949
+[hnsw16] none   p=0.00 s0 greedy@0.25            route_fail=0.5953 R@L32=0.935/607 R@L64=0.990/941
+[hnsw16] random p=0.01 s0 none                   route_fail=0.7154 R@L32=0.836/552 R@L64=0.942/871
+[hnsw16] random p=0.01 s0 ref:logical            t=0.0s R@L32=0.850/559 R@L64=0.941/879
+[hnsw16] random p=0.01 s0 ref:repair             t=7.3s R@L32=0.865/582 R@L64=0.952/913
+[hnsw16] random p=0.01 s0 ref:rebuild            t=2.9s R@L32=0.614/525 R@L64=0.781/917
+[hnsw16] random p=0.01 s0 random@0.1             route_fail=0.7036 R@L32=0.860/571 R@L64=0.983/915
+[hnsw16] random p=0.01 s0 nearest_deficit@0.1    route_fail=0.6930 R@L32=0.928/580 R@L64=0.984/894
+[hnsw16] random p=0.01 s0 greedy@0.1             route_fail=0.6471 R@L32=0.921/561 R@L64=0.981/873
+[hnsw16] random p=0.01 s0 random@0.25            route_fail=0.6876 R@L32=0.917/626 R@L64=0.983/963
+[hnsw16] random p=0.01 s0 nearest_deficit@0.25   route_fail=0.6787 R@L32=0.931/612 R@L64=0.985/940
+[hnsw16] random p=0.01 s0 greedy@0.25            route_fail=0.5986 R@L32=0.932/601 R@L64=0.989/934
+[hnsw16] random p=0.01 s1 none                   route_fail=0.7171 R@L32=0.839/549 R@L64=0.938/871
+[hnsw16] random p=0.01 s1 ref:logical            t=0.0s R@L32=0.851/559 R@L64=0.941/879
+[hnsw16] random p=0.01 s1 ref:repair             t=7.4s R@L32=0.865/573 R@L64=0.952/904
+[hnsw16] random p=0.01 s1 ref:rebuild            t=2.9s R@L32=0.877/614 R@L64=0.973/939
+[hnsw16] random p=0.01 s1 random@0.1             route_fail=0.7042 R@L32=0.855/570 R@L64=0.979/918
+[hnsw16] random p=0.01 s1 nearest_deficit@0.1    route_fail=0.6931 R@L32=0.931/581 R@L64=0.982/895
+[hnsw16] random p=0.01 s1 greedy@0.1             route_fail=0.6477 R@L32=0.922/561 R@L64=0.979/872
+[hnsw16] random p=0.01 s1 random@0.25            route_fail=0.6896 R@L32=0.918/623 R@L64=0.981/961
+[hnsw16] random p=0.01 s1 nearest_deficit@0.25   route_fail=0.6792 R@L32=0.933/612 R@L64=0.984/942
+[hnsw16] random p=0.01 s1 greedy@0.25            route_fail=0.5994 R@L32=0.935/601 R@L64=0.989/933
+[hnsw16] attack p=0.01 s0 none                   route_fail=0.7243 R@L32=0.848/543 R@L64=0.940/855
+[hnsw16] attack p=0.01 s0 ref:logical            t=0.0s R@L32=0.850/559 R@L64=0.941/879
+[hnsw16] attack p=0.01 s0 ref:repair             t=9.7s R@L32=0.753/649 R@L64=0.879/1012
+[hnsw16] attack p=0.01 s0 ref:rebuild            t=2.8s R@L32=0.916/633 R@L64=0.972/930
+[hnsw16] attack p=0.01 s0 random@0.1             route_fail=0.7160 R@L32=0.876/570 R@L64=0.974/897
+[hnsw16] attack p=0.01 s0 nearest_deficit@0.1    route_fail=0.7084 R@L32=0.900/563 R@L64=0.975/889
+[hnsw16] attack p=0.01 s0 greedy@0.1             route_fail=0.6798 R@L32=0.919/574 R@L64=0.982/886
+[hnsw16] attack p=0.01 s0 random@0.25            route_fail=0.7080 R@L32=0.850/605 R@L64=0.971/971
+[hnsw16] attack p=0.01 s0 nearest_deficit@0.25   route_fail=0.6967 R@L32=0.902/593 R@L64=0.974/934
+[hnsw16] attack p=0.01 s0 greedy@0.25            route_fail=0.6349 R@L32=0.924/615 R@L64=0.990/951
+[hnsw16] random p=0.05 s0 none                   route_fail=0.7336 R@L32=0.842/536 R@L64=0.933/837
+[hnsw16] random p=0.05 s0 ref:logical            t=0.0s R@L32=0.853/559 R@L64=0.942/879
+[hnsw16] random p=0.05 s0 ref:repair             t=27.4s R@L32=0.881/644 R@L64=0.955/1011
+[hnsw16] random p=0.05 s0 ref:rebuild            t=2.8s R@L32=0.584/564 R@L64=0.727/917
+[hnsw16] random p=0.05 s0 random@0.1             route_fail=0.7219 R@L32=0.858/557 R@L64=0.974/884
+[hnsw16] random p=0.05 s0 nearest_deficit@0.1    route_fail=0.7112 R@L32=0.918/555 R@L64=0.978/862
+[hnsw16] random p=0.05 s0 greedy@0.1             route_fail=0.6698 R@L32=0.914/544 R@L64=0.975/842
+[hnsw16] random p=0.05 s0 random@0.25            route_fail=0.7057 R@L32=0.920/601 R@L64=0.979/924
+[hnsw16] random p=0.05 s0 nearest_deficit@0.25   route_fail=0.6942 R@L32=0.919/585 R@L64=0.978/905
+[hnsw16] random p=0.05 s0 greedy@0.25            route_fail=0.6179 R@L32=0.931/583 R@L64=0.985/899
+[hnsw16] random p=0.05 s1 none                   route_fail=0.7328 R@L32=0.827/529 R@L64=0.936/842
+[hnsw16] random p=0.05 s1 ref:logical            t=0.0s R@L32=0.850/559 R@L64=0.940/879
+[hnsw16] random p=0.05 s1 ref:repair             t=27.4s R@L32=0.752/697 R@L64=0.882/1105
+[hnsw16] random p=0.05 s1 ref:rebuild            t=2.7s R@L32=0.692/562 R@L64=0.844/940
+[hnsw16] random p=0.05 s1 random@0.1             route_fail=0.7211 R@L32=0.847/549 R@L64=0.976/879
+[hnsw16] random p=0.05 s1 nearest_deficit@0.1    route_fail=0.7101 R@L32=0.916/555 R@L64=0.979/859
+[hnsw16] random p=0.05 s1 greedy@0.1             route_fail=0.6673 R@L32=0.907/539 R@L64=0.977/841
+[hnsw16] random p=0.05 s1 random@0.25            route_fail=0.7042 R@L32=0.912/594 R@L64=0.979/919
+[hnsw16] random p=0.05 s1 nearest_deficit@0.25   route_fail=0.6945 R@L32=0.918/581 R@L64=0.977/901
+[hnsw16] random p=0.05 s1 greedy@0.25            route_fail=0.6158 R@L32=0.918/576 R@L64=0.984/897
+[hnsw16] attack p=0.05 s0 none                   route_fail=0.7451 R@L32=0.464/499 R@L64=0.580/823
+[hnsw16] attack p=0.05 s0 ref:logical            t=0.0s R@L32=0.850/559 R@L64=0.938/879
+[hnsw16] attack p=0.05 s0 ref:repair             t=31.0s R@L32=0.794/673 R@L64=0.898/1078
+[hnsw16] attack p=0.05 s0 ref:rebuild            t=2.7s R@L32=0.525/507 R@L64=0.692/885
+[hnsw16] attack p=0.05 s0 random@0.1             route_fail=0.7382 R@L32=0.480/510 R@L64=0.611/846
+[hnsw16] attack p=0.05 s0 nearest_deficit@0.1    route_fail=0.7323 R@L32=0.456/488 R@L64=0.559/806
+[hnsw16] attack p=0.05 s0 greedy@0.1             route_fail=0.7079 R@L32=0.690/558 R@L64=0.892/941
+[hnsw16] attack p=0.05 s0 random@0.25            route_fail=0.7276 R@L32=0.598/586 R@L64=0.776/980
+[hnsw16] attack p=0.05 s0 nearest_deficit@0.25   route_fail=0.7143 R@L32=0.488/532 R@L64=0.635/917
+[hnsw16] attack p=0.05 s0 greedy@0.25            route_fail=0.6607 R@L32=0.718/617 R@L64=0.908/1030
+[hnsw16] random p=0.10 s0 none                   route_fail=0.7559 R@L32=0.839/510 R@L64=0.929/795
+[hnsw16] random p=0.10 s0 ref:logical            t=0.0s R@L32=0.850/559 R@L64=0.941/879
+[hnsw16] random p=0.10 s0 ref:repair             t=41.2s R@L32=0.770/752 R@L64=0.902/1203
+[hnsw16] random p=0.10 s0 ref:rebuild            t=2.6s R@L32=0.736/632 R@L64=0.905/991
+[hnsw16] random p=0.10 s0 random@0.1             route_fail=0.7441 R@L32=0.846/528 R@L64=0.972/841
+[hnsw16] random p=0.10 s0 nearest_deficit@0.1    route_fail=0.7334 R@L32=0.888/528 R@L64=0.966/823
+[hnsw16] random p=0.10 s0 greedy@0.1             route_fail=0.6970 R@L32=0.909/520 R@L64=0.974/806
+[hnsw16] random p=0.10 s0 random@0.25            route_fail=0.7305 R@L32=0.899/568 R@L64=0.979/887
+[hnsw16] random p=0.10 s0 nearest_deficit@0.25   route_fail=0.7185 R@L32=0.881/552 R@L64=0.979/871
+[hnsw16] random p=0.10 s0 greedy@0.25            route_fail=0.6459 R@L32=0.930/560 R@L64=0.983/862
+[hnsw16] random p=0.10 s1 none                   route_fail=0.7465 R@L32=0.816/506 R@L64=0.922/799
+[hnsw16] random p=0.10 s1 ref:logical            t=0.0s R@L32=0.849/559 R@L64=0.939/879
+[hnsw16] random p=0.10 s1 ref:repair             t=41.1s R@L32=0.754/767 R@L64=0.874/1203
+[hnsw16] random p=0.10 s1 ref:rebuild            t=2.6s R@L32=0.818/579 R@L64=0.912/910
+[hnsw16] random p=0.10 s1 random@0.1             route_fail=0.7351 R@L32=0.850/522 R@L64=0.967/831
+[hnsw16] random p=0.10 s1 nearest_deficit@0.1    route_fail=0.7253 R@L32=0.909/533 R@L64=0.978/818
+[hnsw16] random p=0.10 s1 greedy@0.1             route_fail=0.6872 R@L32=0.896/514 R@L64=0.975/800
+[hnsw16] random p=0.10 s1 random@0.25            route_fail=0.7172 R@L32=0.907/565 R@L64=0.981/874
+[hnsw16] random p=0.10 s1 nearest_deficit@0.25   route_fail=0.7092 R@L32=0.912/555 R@L64=0.977/864
+[hnsw16] random p=0.10 s1 greedy@0.25            route_fail=0.6336 R@L32=0.912/547 R@L64=0.983/854
+[hnsw16] attack p=0.10 s0 none                   route_fail=0.7633 R@L32=0.330/420 R@L64=0.387/653
+[hnsw16] attack p=0.10 s0 ref:logical            t=0.0s R@L32=0.848/559 R@L64=0.940/879
+[hnsw16] attack p=0.10 s0 ref:repair             t=45.7s R@L32=0.662/757 R@L64=0.820/1241
+[hnsw16] attack p=0.10 s0 ref:rebuild            t=2.6s R@L32=0.528/536 R@L64=0.588/840
+[hnsw16] attack p=0.10 s0 random@0.1             route_fail=0.7542 R@L32=0.372/441 R@L64=0.470/729
+[hnsw16] attack p=0.10 s0 nearest_deficit@0.1    route_fail=0.7471 R@L32=0.460/465 R@L64=0.595/774
+[hnsw16] attack p=0.10 s0 greedy@0.1             route_fail=0.7312 R@L32=0.498/473 R@L64=0.666/809
+[hnsw16] attack p=0.10 s0 random@0.25            route_fail=0.7429 R@L32=0.475/513 R@L64=0.586/847
+[hnsw16] attack p=0.10 s0 nearest_deficit@0.25   route_fail=0.7332 R@L32=0.445/502 R@L64=0.555/823
+[hnsw16] attack p=0.10 s0 greedy@0.25            route_fail=0.6810 R@L32=0.505/511 R@L64=0.695/892
+[hnsw16] random p=0.20 s0 none                   route_fail=0.7940 R@L32=0.753/514 R@L64=0.874/784
+[hnsw16] random p=0.20 s0 ref:logical            t=0.0s R@L32=0.851/559 R@L64=0.940/879
+[hnsw16] random p=0.20 s0 ref:repair             t=52.5s R@L32=0.825/782 R@L64=0.919/1232
+[hnsw16] random p=0.20 s0 ref:rebuild            t=2.4s R@L32=0.886/610 R@L64=0.954/920
+[hnsw16] random p=0.20 s0 random@0.1             route_fail=0.7832 R@L32=0.794/543 R@L64=0.925/830
+[hnsw16] random p=0.20 s0 nearest_deficit@0.1    route_fail=0.7766 R@L32=0.828/550 R@L64=0.966/844
+[hnsw16] random p=0.20 s0 greedy@0.1             route_fail=0.7459 R@L32=0.865/539 R@L64=0.959/804
+[hnsw16] random p=0.20 s0 random@0.25            route_fail=0.7687 R@L32=0.827/576 R@L64=0.970/899
+[hnsw16] random p=0.20 s0 nearest_deficit@0.25   route_fail=0.7606 R@L32=0.839/570 R@L64=0.974/878
+[hnsw16] random p=0.20 s0 greedy@0.25            route_fail=0.6962 R@L32=0.900/583 R@L64=0.977/866
+[hnsw16] random p=0.20 s1 none                   route_fail=0.7822 R@L32=0.725/526 R@L64=0.856/808
+[hnsw16] random p=0.20 s1 ref:logical            t=0.0s R@L32=0.844/559 R@L64=0.933/879
+[hnsw16] random p=0.20 s1 ref:repair             t=52.5s R@L32=0.781/822 R@L64=0.885/1265
+[hnsw16] random p=0.20 s1 ref:rebuild            t=2.3s R@L32=0.868/561 R@L64=0.938/865
+[hnsw16] random p=0.20 s1 random@0.1             route_fail=0.7724 R@L32=0.783/546 R@L64=0.923/834
+[hnsw16] random p=0.20 s1 nearest_deficit@0.1    route_fail=0.7628 R@L32=0.844/544 R@L64=0.967/829
+[hnsw16] random p=0.20 s1 greedy@0.1             route_fail=0.7327 R@L32=0.842/523 R@L64=0.963/798
+[hnsw16] random p=0.20 s1 random@0.25            route_fail=0.7534 R@L32=0.841/586 R@L64=0.968/896
+[hnsw16] random p=0.20 s1 nearest_deficit@0.25   route_fail=0.7485 R@L32=0.800/555 R@L64=0.966/877
+[hnsw16] random p=0.20 s1 greedy@0.25            route_fail=0.6857 R@L32=0.867/570 R@L64=0.969/861
+[hnsw16] attack p=0.20 s0 none                   route_fail=0.8160 R@L32=0.295/353 R@L64=0.329/565
+[hnsw16] attack p=0.20 s0 ref:logical            t=0.0s R@L32=0.847/559 R@L64=0.940/879
+[hnsw16] attack p=0.20 s0 ref:repair             t=57.1s R@L32=0.606/813 R@L64=0.711/1289
+[hnsw16] attack p=0.20 s0 ref:rebuild            t=2.4s R@L32=0.684/501 R@L64=0.752/812
+[hnsw16] attack p=0.20 s0 random@0.1             route_fail=0.7941 R@L32=0.332/375 R@L64=0.418/632
+[hnsw16] attack p=0.20 s0 nearest_deficit@0.1    route_fail=0.7879 R@L32=0.380/403 R@L64=0.477/661
+[hnsw16] attack p=0.20 s0 greedy@0.1             route_fail=0.7844 R@L32=0.414/405 R@L64=0.521/663
+[hnsw16] attack p=0.20 s0 random@0.25            route_fail=0.7655 R@L32=0.427/456 R@L64=0.537/737
+[hnsw16] attack p=0.20 s0 nearest_deficit@0.25   route_fail=0.7592 R@L32=0.407/424 R@L64=0.488/702
+[hnsw16] attack p=0.20 s0 greedy@0.25            route_fail=0.7149 R@L32=0.438/440 R@L64=0.540/730
+EXIT 0
