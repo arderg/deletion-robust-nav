@@ -13,6 +13,48 @@ RESULTS = os.path.join(ROOT, "results")
 SIFT = os.path.join(ROOT, "data", "siftsmall_dl", "siftsmall")
 ANN = os.path.join(ROOT, "data", "ann")
 ANN_FILES = {"sift": "sift-128-euclidean", "glove": "glove-100-angular", "gist": "gist-960-euclidean"}
+BOBERT = os.path.join(ROOT, "data", "bobert")
+GROUPS = {}  # per-point group labels of the last dataset loaded (osu: mapper, artist, set)
+
+
+def osu(n=None, n_queries=100, seed=0):
+    """BoBERT v14.1 osu! beatmap embeddings (huggingface.co/token03/bobert, 384-d), L2-normalised.
+
+    Fills GROUPS with each point's mapper (difficulty owner), artist and beatmapset. The subset
+    of n keeps mappers whole (mappers in random order until n + n_queries maps), so deleting a
+    mapper removes their whole portfolio; queries are n_queries of those maps held out of the base.
+    """
+    import pandas as pd
+    import pyarrow.parquet as pq
+    emb = pq.read_table(os.path.join(BOBERT, "embeddings.parquet"), columns=["beatmap_id", "embedding"])
+    ids = emb.column("beatmap_id").to_numpy()
+    E = emb.column("embedding").combine_chunks().flatten().to_numpy().reshape(len(ids), -1)
+    meta = pd.read_parquet(os.path.join(BOBERT, "beatmaps.parquet"),
+                           columns=["id", "beatmapset_id", "user_id", "artist"])
+    meta = meta.drop_duplicates("id").set_index("id").reindex(ids)
+    keep = meta["user_id"].notna().to_numpy()
+    E, meta = E[keep], meta[keep]
+    labels = {"mapper": meta["user_id"].to_numpy(np.int64),
+              "artist": pd.factorize(meta["artist"].fillna("").str.lower().str.strip())[0],
+              "set": meta["beatmapset_id"].to_numpy(np.int64)}
+    rng = np.random.default_rng(seed)
+    if n is not None and n + n_queries < len(E):
+        owners, inv, counts = np.unique(labels["mapper"], return_inverse=True, return_counts=True)
+        perm = rng.permutation(len(owners))
+        take = perm[:np.searchsorted(np.cumsum(counts[perm]), n + n_queries) + 1]
+        sel = np.flatnonzero(np.isin(inv, take))
+    else:
+        sel = np.arange(len(E))
+    q = np.zeros(len(sel), bool)
+    q[rng.choice(len(sel), n_queries, replace=False)] = True
+    base = sel[~q][:n]
+    X = E[base].astype(np.float64)
+    Q = E[sel[q]].astype(np.float64)
+    X /= np.linalg.norm(X, axis=1, keepdims=True)
+    Q /= np.linalg.norm(Q, axis=1, keepdims=True)
+    GROUPS.clear()
+    GROUPS.update({k: v[base] for k, v in labels.items()})
+    return X, Q
 
 
 def vectors(name, n=None, n_queries=100, seed=0):
@@ -21,7 +63,10 @@ def vectors(name, n=None, n_queries=100, seed=0):
     siftsmall: TEXMEX SIFT10K fvecs. sift / glove / gist: ANN-Benchmarks HDF5 in data/ann/,
     base = a fixed random subset of n training vectors, queries = the first n_queries test
     vectors. GloVe is L2-normalised so Euclidean distance matches its angular metric.
+    osu: BoBERT beatmap embeddings, see osu().
     """
+    if name == "osu":
+        return osu(n, n_queries, seed)
     if name == "siftsmall":
         X = graphs.read_fvecs(os.path.join(SIFT, "siftsmall_base.fvecs"))
         Q = graphs.read_fvecs(os.path.join(SIFT, "siftsmall_query.fvecs"))

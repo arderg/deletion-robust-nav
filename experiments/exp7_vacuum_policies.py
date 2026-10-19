@@ -28,7 +28,7 @@ import faiss
 import numpy as np
 import psycopg
 
-from common import save, vectors
+from common import GROUPS, save, vectors
 from drnav.simulate import exact_knn
 from exp6_pgvector_vacuum import vec
 
@@ -50,7 +50,7 @@ POLICIES = {"stock": (1, 1, 0, 1), "prune": (0, 1, 0, 1), "min2": (2, 2, 0, 1), 
             # search fallback when < X% of the deleted neighbours' links survive (wiped-out area);
             # min2local_live50 = the full triage: drop / borrow / search
             "local_live25": (5, 1, 0, 1, 1, 0, 25), "local_live50": (5, 1, 0, 1, 1, 0, 50),
-            "min2local_live50": (6, 2, 0, 1, 1, 0, 50),
+            "min2local_live50": (6, 2, 0, 1, 1, 0, 50), "local_bl2_live50": (5, 1, 0, 2, 1, 0, 50),
             # other methods' repair rules re-implemented inside pgvector (not their systems):
             # FreshDiskANN = 2-hop pool + pruning for every affected item, no back-links;
             # Greator = light 2-hop fill below 2 lost links, the FreshDiskANN repair above
@@ -85,6 +85,13 @@ def recall(cur, Q, gt, subsets, id_mod):
     return out
 
 
+def group_order(lab, rng):
+    """Point ids grouped by label, groups in random order."""
+    groups, inv = np.unique(lab, return_inverse=True)
+    rank = rng.permutation(len(groups))[inv]
+    return np.argsort(rank, kind="stable")
+
+
 def cluster_order(X, rng):
     """Point ids grouped by k-means cluster (k=1000), clusters in random order."""
     km = faiss.Kmeans(X.shape[1], 1000, niter=20, seed=1)
@@ -100,10 +107,14 @@ def mix(part, n, m, rng):
 
 
 def deletion(kind, X, m, seed=1000):
-    """random, cluster, or mixF: a share F of the batch as whole clusters, the rest random."""
+    """random, cluster, mixF (a share F of the batch as whole clusters, the rest random), or a
+    label of the dataset's GROUPS (osu: mapper, artist, set): whole groups in random order."""
     rng = np.random.default_rng(seed)
     if kind == "random":
         return rng.choice(len(X), m, replace=False)
+    if kind in GROUPS:
+        assert len(GROUPS[kind]) == len(X)
+        return group_order(GROUPS[kind], rng)[:m]
     order = cluster_order(X, rng)
     if kind == "cluster":
         return order[:m]
