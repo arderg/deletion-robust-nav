@@ -106,11 +106,12 @@ def sampled_deletion_failure(D, adj, targets, n_trials, rng, deleted_pool=None):
     return tot_f / max(tot_p, 1)
 
 
-def beam_search(X, adj, q, entry, k, L, alive=None, routable=None):
+def beam_search(X, adj, q, entry, k, L, alive=None, routable=None, trace=None):
     """Standard graph beam search (candidate list size L) returning top-k alive ids.
 
     alive: vertices that may be returned. routable: vertices that may be expanded
     (physical deletion: routable == alive; logical/tombstone deletion: routable = all).
+    trace: optional list that receives every expanded vertex, in order.
     Returns (ids, n_distance_computations).
     """
     n = len(adj)
@@ -126,6 +127,8 @@ def beam_search(X, adj, q, entry, k, L, alive=None, routable=None):
         d, u = heapq.heappop(cand)
         if len(top) >= L and d > -top[0][0]:
             break
+        if trace is not None:
+            trace.append(u)
         nb = [v for v in adj[u] if routable[v] and v not in visited]
         if not nb:
             continue

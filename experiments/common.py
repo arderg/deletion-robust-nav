@@ -15,6 +15,7 @@ ANN = os.path.join(ROOT, "data", "ann")
 ANN_FILES = {"sift": "sift-128-euclidean", "glove": "glove-100-angular", "gist": "gist-960-euclidean"}
 BOBERT = os.path.join(ROOT, "data", "bobert")
 GROUPS = {}  # per-point group labels of the last dataset loaded (osu: mapper, artist, set)
+OSU_IDS = {}  # beatmap ids of the last osu() base and queries
 
 
 def osu(n=None, n_queries=100, seed=0):
@@ -54,6 +55,8 @@ def osu(n=None, n_queries=100, seed=0):
     Q /= np.linalg.norm(Q, axis=1, keepdims=True)
     GROUPS.clear()
     GROUPS.update({k: v[base] for k, v in labels.items()})
+    ids = meta.index.to_numpy()
+    OSU_IDS.update(base=ids[base], query=ids[sel[q]])
     return X, Q
 
 
