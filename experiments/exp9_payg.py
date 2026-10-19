@@ -28,7 +28,7 @@ from exp3_retrieval import entry_for
 from exp7_vacuum_policies import deletion
 
 R, EF = 32, 64
-UPFRONT = ["search", "cut", "cut_rw", "greator", "borrow"]
+UPFRONT = ["search", "cut", "cut_rw", "greator", "borrow", "borrow_add", "search_add"]
 PAYG = ["payg", "payg_cut", "payg_rand"]
 
 
@@ -67,17 +67,26 @@ class Repair:
                 self.adj[u] = np.append(self.adj[u], nb[((self.X[nb] - self.X[u]) ** 2).sum(1).argmin()])
                 self.cost += len(nb)
 
-    def borrow(self, u):
-        c = set(self.adj[u].tolist())
-        for p in self.dead(u):
-            c.update(v for v in self.adj0[p].tolist() if self.alive[v])
-        self.adj[u], k = prune(self.X, u, list(c))
+    def relink(self, u, cands, add):
+        """Re-prune u's links over cands, or with add=True keep every surviving link and use the
+        pruning rule only to pick new ones, up to u's degree before the deletions."""
+        out, k = prune(self.X, u, list(set(cands) | set(self.adj[u].tolist())))
+        if add:
+            new = [v for v in out if v not in set(self.adj[u].tolist())]
+            out = np.append(self.adj[u], new[:max(0, len(self.adj0[u]) - len(self.adj[u]))]).astype(np.int64)
+        self.adj[u] = out
         self.cost += k
 
-    def search(self, u):
+    def borrow(self, u, add=False):
+        c = set()
+        for p in self.dead(u):
+            c.update(v for v in self.adj0[p].tolist() if self.alive[v])
+        self.relink(u, c, add)
+
+    def search(self, u, add=False):
         ids, k = beam_search(self.X, self.adj, self.X[u], self.entry, EF, EF, self.alive)
-        self.adj[u], k2 = prune(self.X, u, list(set(ids) | set(self.adj[u].tolist())))
-        self.cost += k + k2
+        self.cost += k
+        self.relink(u, ids, add)
 
 
 def main():
@@ -94,7 +103,10 @@ def main():
     ap.add_argument("--L", type=int, default=40)
     ap.add_argument("--budget", type=float, default=0.10)
     ap.add_argument("--strategies", default=",".join(UPFRONT + PAYG))
+    ap.add_argument("--upgrade", default="add", choices=["add", "prune"],
+                    help="payg upgrades keep surviving links (add) or re-prune them like pgvector (prune)")
     args = ap.parse_args()
+    add = args.upgrade == "add"
 
     X, Q = vectors(args.data, args.n, n_queries=args.pool)
     n = len(X)
@@ -127,7 +139,7 @@ def main():
     rng = np.random.default_rng(0)
     stream = [rng.choice(len(Q), args.round_queries, p=w) for _ in range(args.rounds)]
     uni = rng.choice(len(Q), args.uniform, replace=False)
-    tag = f"_{args.data}{n // 1000}k_{args.pattern}{args.frac:g}_L{args.L}_skew{args.skew:g}"
+    tag = f"_{args.data}{n // 1000}k_{args.pattern}{args.frac:g}_L{args.L}_skew{args.skew:g}_{args.upgrade}"
     rows, search_cost = [], None
     for s in args.strategies.split(","):
         rep = Repair(X, adj0, alive, entry, np.random.default_rng(1))
@@ -138,20 +150,24 @@ def main():
                 rep.light(u) if len(rep.dead(u)) < 2 else rep.borrow(u)
             elif s in ("borrow", "search"):
                 getattr(rep, s)(u)
+            elif s in ("borrow_add", "search_add"):
+                getattr(rep, s[:-4])(u, add=True)
         if s == "search":
             search_cost = rep.cost
         ledger, urng = set(damaged), np.random.default_rng(2)
         for r in range(1, args.rounds + 1):
-            notes, hit = Counter(), 0
+            notes, hit, work = Counter(), 0, 0
             for qi in stream[r - 1]:
                 trace = []
-                ids, _ = beam_search(X, rep.adj, Q[qi], entry, 10, args.L, alive, trace=trace)
+                ids, nd = beam_search(X, rep.adj, Q[qi], entry, 10, args.L, alive, trace=trace)
                 hit += len(set(ids) & set(gt[qi].tolist()))
+                work += nd
                 notes.update(u for u in trace if u in ledger)
             uhit = sum(len(set(beam_search(X, rep.adj, Q[qi], entry, 10, args.L, alive)[0]) & set(gt[qi].tolist()))
                        for qi in uni)
             row = {"strategy": s, "round": r, "recall_popular": hit / (10 * len(stream[r - 1])),
-                   "recall_uniform": uhit / (10 * len(uni)), "cost": rep.cost,
+                   "recall_uniform": uhit / (10 * len(uni)), "query_dists": work / len(stream[r - 1]),
+                   "cost": rep.cost,
                    "cost_vs_search": rep.cost / search_cost, "upgraded": len(damaged) - len(ledger)}
             if s in PAYG:
                 order = ([u for u, _ in notes.most_common()] if s != "payg_rand"
@@ -160,11 +176,11 @@ def main():
                 for u in order:
                     if rep.cost - start >= args.budget * search_cost:
                         break
-                    rep.search(u) if u in wiped else rep.borrow(u)
+                    rep.search(u, add) if u in wiped else rep.borrow(u, add)
                     ledger.discard(u)
             rows.append(row)
             print(f"[{s:9s} r={r}] recall popular {row['recall_popular']:.3f} uniform {row['recall_uniform']:.3f} "
-                  f"cost {row['cost_vs_search']:.2f}x search upgraded {row['upgraded']}", flush=True)
+                  f"dists/query {row['query_dists']:.0f} cost {row['cost_vs_search']:.2f}x search upgraded {row['upgraded']}", flush=True)
             save(f"exp9_payg{tag}.json", rows)
             if s in UPFRONT and r == 1:
                 break  # upfront strategies do nothing later; one round measures them
