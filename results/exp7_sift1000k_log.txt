@@ -1,0 +1,8 @@
+[random p=0.10] VACUUM without HNSW index 0.7s affected queries 114
+[random p=0.10] stock vacuum= 990.0s rep=412599 pruned=0 R@40 all=0.936 aff=0.918 | reinsert 241.3s R@40=0.934 | dead R@40=0.925 reindex w0=401.1s w4=100.7s R@40=0.931 aff=0.913
+[random p=0.10] prune vacuum=  21.1s rep=0 pruned=856832 R@40 all=0.917 aff=0.880 | reinsert 177.8s R@40=0.925
+[random p=0.10] min4  vacuum= 388.7s rep=176879 pruned=423929 R@40 all=0.929 aff=0.926 | reinsert 215.0s R@40=0.930
+[cluster p=0.10] VACUUM without HNSW index 1.1s affected queries 107
+[cluster p=0.10] stock vacuum= 682.4s rep=285695 pruned=0 R@40 all=0.933 aff=0.905 | reinsert 213.2s R@40=0.929 | dead R@40=0.918 reindex w0=383.2s w4=91.3s R@40=0.930 aff=0.896
+[cluster p=0.10] prune vacuum=  17.9s rep=0 pruned=546752 R@40 all=0.918 aff=0.864 | reinsert 184.3s R@40=0.923
+[cluster p=0.10] min4  vacuum= 332.8s rep=124230 pruned=263606 R@40 all=0.933 aff=0.914 | reinsert 211.6s R@40=0.926

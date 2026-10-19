@@ -1,0 +1,36 @@
+[random p=0.05] VACUUM without HNSW index 0.0s affected queries 51
+[random p=0.05] stock vacuum=  43.3s rep=32633 pruned=0 R@40 all=0.973 aff=0.971 | reinsert 7.3s R@40=0.972 | dead R@40=0.972 reindex w0=29.5s w4=8.7s R@40=0.971 aff=0.967
+[random p=0.05] prune vacuum=   1.6s rep=0 pruned=77266 R@40 all=0.969 aff=0.963 | reinsert 6.3s R@40=0.971
+[random p=0.05] min2  vacuum=  29.7s rep=21616 pruned=18657 R@40 all=0.973 aff=0.959 | reinsert 7.4s R@40=0.972
+[random p=0.05] min4  vacuum=   7.8s rep=5459 pruned=58629 R@40 all=0.971 aff=0.957 | reinsert 6.7s R@40=0.972
+[random p=0.05] min8  vacuum=   1.3s rep=48 pruned=77141 R@40 all=0.969 aff=0.967 | reinsert 5.9s R@40=0.970
+[random p=0.10] VACUUM without HNSW index 0.0s affected queries 111
+[random p=0.10] stock vacuum=  59.3s rep=42713 pruned=0 R@40 all=0.975 aff=0.971 | reinsert 14.9s R@40=0.971 | dead R@40=0.970 reindex w0=26.5s w4=8.2s R@40=0.972 aff=0.964
+[random p=0.10] prune vacuum=   1.3s rep=0 pruned=86989 R@40 all=0.964 aff=0.948 | reinsert 11.3s R@40=0.970
+[random p=0.10] min2  vacuum=  47.6s rep=35006 pruned=11430 R@40 all=0.974 aff=0.969 | reinsert 14.5s R@40=0.971
+[random p=0.10] min4  vacuum=  25.9s rep=18688 pruned=42235 R@40 all=0.972 aff=0.967 | reinsert 14.1s R@40=0.971
+[random p=0.10] min8  vacuum=   2.9s rep=1329 pruned=84512 R@40 all=0.965 aff=0.961 | reinsert 12.0s R@40=0.970
+[random p=0.20] VACUUM without HNSW index 0.0s affected queries 206
+[random p=0.20] stock vacuum=  70.8s rep=49841 pruned=0 R@40 all=0.976 aff=0.974 | reinsert 34.5s R@40=0.974 | dead R@40=0.968 reindex w0=24.8s w4=7.2s R@40=0.972 aff=0.962
+[random p=0.20] prune vacuum=   1.6s rep=0 pruned=79841 R@40 all=0.957 aff=0.946 | reinsert 24.2s R@40=0.970
+[random p=0.20] min2  vacuum=  65.9s rep=46009 pruned=4842 R@40 all=0.975 aff=0.975 | reinsert 29.0s R@40=0.973
+[random p=0.20] min4  vacuum=  53.0s rep=36369 pruned=18718 R@40 all=0.974 aff=0.970 | reinsert 29.0s R@40=0.973
+[random p=0.20] min8  vacuum=  20.7s rep=14042 pruned=58671 R@40 all=0.968 aff=0.959 | reinsert 28.2s R@40=0.970
+[cluster p=0.05] VACUUM without HNSW index 0.0s affected queries 39
+[cluster p=0.05] stock vacuum=  34.2s rep=23018 pruned=0 R@40 all=0.973 aff=0.969 | reinsert 7.3s R@40=0.971 | dead R@40=0.972 reindex w0=27.7s w4=8.4s R@40=0.973 aff=0.972
+[cluster p=0.05] prune vacuum=   1.0s rep=0 pruned=45885 R@40 all=0.970 aff=0.969 | reinsert 6.6s R@40=0.971
+[cluster p=0.05] min2  vacuum=  21.2s rep=14729 pruned=12589 R@40 all=0.974 aff=0.974 | reinsert 7.1s R@40=0.973
+[cluster p=0.05] min4  vacuum=   9.2s rep=6252 pruned=29348 R@40 all=0.974 aff=0.977 | reinsert 7.6s R@40=0.973
+[cluster p=0.05] min8  vacuum=   2.4s rep=1215 pruned=42577 R@40 all=0.970 aff=0.974 | reinsert 7.2s R@40=0.971
+[cluster p=0.10] VACUUM without HNSW index 0.0s affected queries 92
+[cluster p=0.10] stock vacuum=  46.7s rep=32066 pruned=0 R@40 all=0.978 aff=0.976 | reinsert 14.4s R@40=0.975 | dead R@40=0.972 reindex w0=25.7s w4=8.2s R@40=0.973 aff=0.975
+[cluster p=0.10] prune vacuum=   1.4s rep=0 pruned=63559 R@40 all=0.965 aff=0.955 | reinsert 12.2s R@40=0.967
+[cluster p=0.10] min2  vacuum=  35.8s rep=24325 pruned=11626 R@40 all=0.977 aff=0.973 | reinsert 14.4s R@40=0.973
+[cluster p=0.10] min4  vacuum=  20.3s rep=13357 pruned=31600 R@40 all=0.975 aff=0.974 | reinsert 14.5s R@40=0.972
+[cluster p=0.10] min8  vacuum=   5.7s rep=3327 pruned=55506 R@40 all=0.971 aff=0.963 | reinsert 14.0s R@40=0.971
+[cluster p=0.20] VACUUM without HNSW index 0.0s affected queries 176
+[cluster p=0.20] stock vacuum=  62.7s rep=40766 pruned=0 R@40 all=0.978 aff=0.973 | reinsert 32.5s R@40=0.974 | dead R@40=0.964 reindex w0=22.8s w4=7.3s R@40=0.974 aff=0.966
+[cluster p=0.20] prune vacuum=   1.4s rep=0 pruned=71824 R@40 all=0.960 aff=0.942 | reinsert 25.1s R@40=0.969
+[cluster p=0.20] min2  vacuum=  54.6s rep=35497 pruned=7183 R@40 all=0.977 aff=0.975 | reinsert 29.9s R@40=0.973
+[cluster p=0.20] min4  vacuum=  40.2s rep=25466 pruned=23004 R@40 all=0.976 aff=0.973 | reinsert 28.8s R@40=0.973
+[cluster p=0.20] min8  vacuum=  18.0s rep=10426 pruned=52014 R@40 all=0.971 aff=0.970 | reinsert 27.3s R@40=0.973

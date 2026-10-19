@@ -1,0 +1,158 @@
+start Mon Oct 19 02:49:12 UTC 2026
+[random stock r= 1] vacuum=  33.4s rep=20300 pruned=0 R@40 vac=0.971 aff=0.972 reins=0.971 R@100=0.996 insert=4.1s
+[random stock r= 2] vacuum=  32.3s rep=19341 pruned=0 R@40 vac=0.973 aff=0.965 reins=0.972 R@100=0.997 insert=3.8s
+[random stock r= 3] vacuum=  30.7s rep=19119 pruned=0 R@40 vac=0.974 aff=0.975 reins=0.974 R@100=0.997 insert=3.9s
+[random stock r= 4] vacuum=  31.0s rep=18970 pruned=0 R@40 vac=0.973 aff=0.987 reins=0.973 R@100=0.996 insert=3.4s
+[random stock r= 5] vacuum=  31.2s rep=18891 pruned=0 R@40 vac=0.974 aff=0.964 reins=0.974 R@100=0.997 insert=3.8s
+[random stock r= 6] vacuum=  31.8s rep=19090 pruned=0 R@40 vac=0.974 aff=0.983 reins=0.973 R@100=0.996 insert=3.8s
+[random stock r= 7] vacuum=  31.2s rep=19050 pruned=0 R@40 vac=0.975 aff=0.968 reins=0.973 R@100=0.996 insert=3.4s
+[random stock r= 8] vacuum=  31.1s rep=19011 pruned=0 R@40 vac=0.976 aff=0.980 reins=0.974 R@100=0.997 insert=4.0s
+[random stock r= 9] vacuum=  32.3s rep=18981 pruned=0 R@40 vac=0.976 aff=0.955 reins=0.973 R@100=0.997 insert=3.5s
+[random stock r=10] vacuum=  31.9s rep=18927 pruned=0 R@40 vac=0.974 aff=0.941 reins=0.973 R@100=0.997 insert=3.4s
+[random stock r=11] vacuum=  31.3s rep=18977 pruned=0 R@40 vac=0.975 aff=0.980 reins=0.973 R@100=0.997 insert=3.4s
+[random stock r=12] vacuum=  31.9s rep=18992 pruned=0 R@40 vac=0.974 aff=0.950 reins=0.973 R@100=0.997 insert=3.6s
+[random stock r=13] vacuum=  32.0s rep=19065 pruned=0 R@40 vac=0.975 aff=0.963 reins=0.974 R@100=0.997 insert=3.5s
+[random stock r=14] vacuum=  31.7s rep=19093 pruned=0 R@40 vac=0.974 aff=0.956 reins=0.974 R@100=0.997 insert=4.0s
+[random stock r=15] vacuum=  31.9s rep=19072 pruned=0 R@40 vac=0.973 aff=0.979 reins=0.971 R@100=0.996 insert=3.8s
+[random stock r=16] vacuum=  31.6s rep=18819 pruned=0 R@40 vac=0.974 aff=0.958 reins=0.972 R@100=0.996 insert=3.8s
+[random stock r=17] vacuum=  31.3s rep=19227 pruned=0 R@40 vac=0.972 aff=0.971 reins=0.973 R@100=0.997 insert=3.9s
+[random stock r=18] vacuum=  31.8s rep=19237 pruned=0 R@40 vac=0.974 aff=0.982 reins=0.973 R@100=0.996 insert=3.5s
+[random stock r=19] vacuum=  31.6s rep=19029 pruned=0 R@40 vac=0.975 aff=0.933 reins=0.973 R@100=0.996 insert=3.5s
+[random stock r=20] vacuum=  32.0s rep=19090 pruned=0 R@40 vac=0.974 aff=0.974 reins=0.974 R@100=0.996 insert=3.5s
+[random stock r=21] vacuum=  31.9s rep=19152 pruned=0 R@40 vac=0.973 aff=0.938 reins=0.973 R@100=0.996 insert=3.5s
+[random stock r=22] vacuum=  31.7s rep=19048 pruned=0 R@40 vac=0.974 aff=0.962 reins=0.975 R@100=0.996 insert=3.5s
+[random stock r=23] vacuum=  30.8s rep=19234 pruned=0 R@40 vac=0.974 aff=0.967 reins=0.974 R@100=0.996 insert=3.7s
+[random stock r=24] vacuum=  31.5s rep=19273 pruned=0 R@40 vac=0.975 aff=0.961 reins=0.974 R@100=0.996 insert=4.0s
+[random stock r=25] vacuum=  31.3s rep=18567 pruned=0 R@40 vac=0.974 aff=0.958 reins=0.973 R@100=0.996 insert=4.0s
+[random stock] REINDEX 30.6s R@40=0.971
+[random prune r= 1] vacuum=   1.0s rep=0 pruned=47827 R@40 vac=0.972 aff=0.956 reins=0.973 R@100=0.996 insert=3.0s
+[random prune r= 2] vacuum=   0.8s rep=0 pruned=58954 R@40 vac=0.971 aff=0.947 reins=0.972 R@100=0.996 insert=2.7s
+[random prune r= 3] vacuum=   1.2s rep=0 pruned=65804 R@40 vac=0.971 aff=0.960 reins=0.971 R@100=0.996 insert=3.2s
+[random prune r= 4] vacuum=   1.2s rep=0 pruned=69495 R@40 vac=0.969 aff=0.980 reins=0.970 R@100=0.996 insert=3.2s
+[random prune r= 5] vacuum=   1.3s rep=0 pruned=71720 R@40 vac=0.969 aff=0.945 reins=0.970 R@100=0.996 insert=2.6s
+[random prune r= 6] vacuum=   1.1s rep=0 pruned=74036 R@40 vac=0.969 aff=0.970 reins=0.970 R@100=0.996 insert=3.1s
+[random prune r= 7] vacuum=   1.2s rep=0 pruned=75794 R@40 vac=0.970 aff=0.968 reins=0.970 R@100=0.996 insert=2.6s
+[random prune r= 8] vacuum=   1.2s rep=0 pruned=76609 R@40 vac=0.969 aff=0.975 reins=0.970 R@100=0.996 insert=2.7s
+[random prune r= 9] vacuum=   1.3s rep=0 pruned=77275 R@40 vac=0.968 aff=0.915 reins=0.969 R@100=0.996 insert=3.1s
+[random prune r=10] vacuum=   1.0s rep=0 pruned=78126 R@40 vac=0.966 aff=0.924 reins=0.968 R@100=0.996 insert=2.6s
+[random prune r=11] vacuum=   1.3s rep=0 pruned=78298 R@40 vac=0.967 aff=0.968 reins=0.969 R@100=0.996 insert=2.9s
+[random prune r=12] vacuum=   1.0s rep=0 pruned=78591 R@40 vac=0.967 aff=0.950 reins=0.968 R@100=0.996 insert=2.6s
+[random prune r=13] vacuum=   1.0s rep=0 pruned=79107 R@40 vac=0.967 aff=0.963 reins=0.968 R@100=0.996 insert=2.6s
+[random prune r=14] vacuum=   1.0s rep=0 pruned=79488 R@40 vac=0.966 aff=0.944 reins=0.967 R@100=0.995 insert=3.1s
+[random prune r=15] vacuum=   1.0s rep=0 pruned=79676 R@40 vac=0.966 aff=0.975 reins=0.967 R@100=0.995 insert=2.5s
+[random prune r=16] vacuum=   1.2s rep=0 pruned=79369 R@40 vac=0.967 aff=0.979 reins=0.967 R@100=0.995 insert=2.5s
+[random prune r=17] vacuum=   1.3s rep=0 pruned=79855 R@40 vac=0.966 aff=0.976 reins=0.968 R@100=0.995 insert=3.0s
+[random prune r=18] vacuum=   1.3s rep=0 pruned=79915 R@40 vac=0.968 aff=0.968 reins=0.967 R@100=0.995 insert=2.9s
+[random prune r=19] vacuum=   1.0s rep=0 pruned=80052 R@40 vac=0.965 aff=0.911 reins=0.965 R@100=0.995 insert=3.0s
+[random prune r=20] vacuum=   1.1s rep=0 pruned=80255 R@40 vac=0.964 aff=0.939 reins=0.964 R@100=0.995 insert=3.0s
+[random prune r=21] vacuum=   1.3s rep=0 pruned=79863 R@40 vac=0.963 aff=0.938 reins=0.964 R@100=0.994 insert=3.5s
+[random prune r=22] vacuum=   1.0s rep=0 pruned=79929 R@40 vac=0.962 aff=0.948 reins=0.966 R@100=0.994 insert=3.0s
+[random prune r=23] vacuum=   1.0s rep=0 pruned=80082 R@40 vac=0.965 aff=0.978 reins=0.966 R@100=0.994 insert=2.6s
+[random prune r=24] vacuum=   1.0s rep=0 pruned=80373 R@40 vac=0.964 aff=0.939 reins=0.965 R@100=0.994 insert=2.6s
+[random prune r=25] vacuum=   1.3s rep=0 pruned=79555 R@40 vac=0.963 aff=0.947 reins=0.964 R@100=0.994 insert=2.8s
+[random prune] REINDEX 29.7s R@40=0.969
+[random min8  r= 1] vacuum=   1.0s rep=0 pruned=47806 R@40 vac=0.971 aff=0.956 reins=0.971 R@100=0.995 insert=2.7s
+[random min8  r= 2] vacuum=   1.1s rep=0 pruned=58870 R@40 vac=0.969 aff=0.941 reins=0.970 R@100=0.995 insert=3.2s
+[random min8  r= 3] vacuum=   1.3s rep=0 pruned=65902 R@40 vac=0.969 aff=0.960 reins=0.968 R@100=0.995 insert=3.3s
+[random min8  r= 4] vacuum=   1.3s rep=0 pruned=69685 R@40 vac=0.967 aff=0.980 reins=0.968 R@100=0.995 insert=3.1s
+[random min8  r= 5] vacuum=   1.0s rep=0 pruned=71718 R@40 vac=0.967 aff=0.945 reins=0.969 R@100=0.995 insert=2.6s
+[random min8  r= 6] vacuum=   1.1s rep=1 pruned=74091 R@40 vac=0.967 aff=0.965 reins=0.968 R@100=0.995 insert=3.0s
+[random min8  r= 7] vacuum=   1.1s rep=1 pruned=75843 R@40 vac=0.968 aff=0.964 reins=0.968 R@100=0.995 insert=2.6s
+[random min8  r= 8] vacuum=   1.2s rep=0 pruned=76600 R@40 vac=0.966 aff=0.980 reins=0.968 R@100=0.995 insert=3.1s
+[random min8  r= 9] vacuum=   1.4s rep=0 pruned=77259 R@40 vac=0.967 aff=0.925 reins=0.967 R@100=0.994 insert=3.0s
+[random min8  r=10] vacuum=   1.3s rep=0 pruned=78045 R@40 vac=0.965 aff=0.924 reins=0.966 R@100=0.994 insert=3.1s
+[random min8  r=11] vacuum=   1.5s rep=0 pruned=78355 R@40 vac=0.966 aff=0.972 reins=0.967 R@100=0.995 insert=2.6s
+[random min8  r=12] vacuum=   1.2s rep=0 pruned=78598 R@40 vac=0.966 aff=0.945 reins=0.967 R@100=0.994 insert=2.6s
+[random min8  r=13] vacuum=   1.3s rep=0 pruned=79184 R@40 vac=0.966 aff=0.963 reins=0.967 R@100=0.994 insert=2.6s
+[random min8  r=14] vacuum=   1.4s rep=0 pruned=79477 R@40 vac=0.965 aff=0.950 reins=0.965 R@100=0.994 insert=2.7s
+[random min8  r=15] vacuum=   1.1s rep=0 pruned=79701 R@40 vac=0.965 aff=0.975 reins=0.966 R@100=0.994 insert=2.7s
+[random min8  r=16] vacuum=   1.4s rep=0 pruned=79408 R@40 vac=0.965 aff=0.974 reins=0.965 R@100=0.994 insert=2.6s
+[random min8  r=17] vacuum=   1.4s rep=0 pruned=79859 R@40 vac=0.964 aff=0.971 reins=0.966 R@100=0.994 insert=2.8s
+[random min8  r=18] vacuum=   1.1s rep=0 pruned=79915 R@40 vac=0.966 aff=0.973 reins=0.966 R@100=0.994 insert=2.6s
+[random min8  r=19] vacuum=   1.4s rep=0 pruned=80040 R@40 vac=0.964 aff=0.917 reins=0.965 R@100=0.993 insert=2.8s
+[random min8  r=20] vacuum=   1.5s rep=0 pruned=80241 R@40 vac=0.962 aff=0.939 reins=0.963 R@100=0.993 insert=3.1s
+[random min8  r=21] vacuum=   1.4s rep=0 pruned=79805 R@40 vac=0.962 aff=0.938 reins=0.963 R@100=0.993 insert=2.8s
+[random min8  r=22] vacuum=   1.4s rep=0 pruned=79967 R@40 vac=0.961 aff=0.957 reins=0.963 R@100=0.992 insert=2.7s
+[random min8  r=23] vacuum=   1.4s rep=0 pruned=80046 R@40 vac=0.962 aff=0.978 reins=0.963 R@100=0.992 insert=3.1s
+[random min8  r=24] vacuum=   1.4s rep=0 pruned=80417 R@40 vac=0.963 aff=0.939 reins=0.963 R@100=0.992 insert=3.9s
+[random min8  r=25] vacuum=   1.1s rep=0 pruned=79618 R@40 vac=0.961 aff=0.947 reins=0.962 R@100=0.992 insert=2.7s
+[random min8 ] REINDEX 29.6s R@40=0.970
+[cluster stock r= 1] vacuum=  21.4s rep=12481 pruned=0 R@40 vac=0.973 aff=0.985 reins=0.972 R@100=0.996 insert=3.5s
+[cluster stock r= 2] vacuum=  22.3s rep=12730 pruned=0 R@40 vac=0.975 aff=0.986 reins=0.973 R@100=0.996 insert=3.7s
+[cluster stock r= 3] vacuum=  19.3s rep=11439 pruned=0 R@40 vac=0.974 aff=0.947 reins=0.973 R@100=0.996 insert=3.2s
+[cluster stock r= 4] vacuum=  20.7s rep=11743 pruned=0 R@40 vac=0.973 aff=0.994 reins=0.974 R@100=0.997 insert=3.2s
+[cluster stock r= 5] vacuum=  20.3s rep=11855 pruned=0 R@40 vac=0.974 aff=0.973 reins=0.973 R@100=0.997 insert=3.3s
+[cluster stock r= 6] vacuum=  21.0s rep=11973 pruned=0 R@40 vac=0.973 aff=0.978 reins=0.975 R@100=0.997 insert=3.2s
+[cluster stock r= 7] vacuum=  21.1s rep=12031 pruned=0 R@40 vac=0.975 aff=0.993 reins=0.975 R@100=0.997 insert=3.5s
+[cluster stock r= 8] vacuum=  21.0s rep=12380 pruned=0 R@40 vac=0.974 aff=0.965 reins=0.975 R@100=0.997 insert=3.9s
+[cluster stock r= 9] vacuum=  20.9s rep=12256 pruned=0 R@40 vac=0.974 aff=0.971 reins=0.974 R@100=0.997 insert=3.5s
+[cluster stock r=10] vacuum=  20.2s rep=11912 pruned=0 R@40 vac=0.975 aff=0.963 reins=0.975 R@100=0.997 insert=3.3s
+[cluster stock r=11] vacuum=  19.9s rep=11625 pruned=0 R@40 vac=0.977 aff=0.980 reins=0.976 R@100=0.997 insert=3.5s
+[cluster stock r=12] vacuum=  21.8s rep=12430 pruned=0 R@40 vac=0.975 aff=0.957 reins=0.975 R@100=0.998 insert=3.5s
+[cluster stock r=13] vacuum=  20.2s rep=11967 pruned=0 R@40 vac=0.973 aff=0.944 reins=0.974 R@100=0.997 insert=3.6s
+[cluster stock r=14] vacuum=  20.5s rep=11877 pruned=0 R@40 vac=0.976 aff=0.971 reins=0.975 R@100=0.997 insert=3.7s
+[cluster stock r=15] vacuum=  19.1s rep=11131 pruned=0 R@40 vac=0.975 aff=0.967 reins=0.975 R@100=0.997 insert=3.4s
+[cluster stock r=16] vacuum=  21.9s rep=12514 pruned=0 R@40 vac=0.976 aff=0.981 reins=0.975 R@100=0.997 insert=3.8s
+[cluster stock r=17] vacuum=  22.1s rep=12677 pruned=0 R@40 vac=0.975 aff=0.975 reins=0.975 R@100=0.997 insert=3.3s
+[cluster stock r=18] vacuum=  21.2s rep=11997 pruned=0 R@40 vac=0.977 aff=0.980 reins=0.975 R@100=0.997 insert=3.1s
+[cluster stock r=19] vacuum=  21.1s rep=12286 pruned=0 R@40 vac=0.974 aff=0.972 reins=0.974 R@100=0.996 insert=3.3s
+[cluster stock r=20] vacuum=  22.3s rep=12727 pruned=0 R@40 vac=0.976 aff=0.959 reins=0.975 R@100=0.997 insert=3.5s
+[cluster stock r=21] vacuum=  19.5s rep=11505 pruned=0 R@40 vac=0.974 aff=0.956 reins=0.975 R@100=0.997 insert=3.6s
+[cluster stock r=22] vacuum=  20.8s rep=12064 pruned=0 R@40 vac=0.975 aff=0.971 reins=0.974 R@100=0.997 insert=3.6s
+[cluster stock r=23] vacuum=  19.0s rep=11380 pruned=0 R@40 vac=0.974 aff=0.941 reins=0.974 R@100=0.997 insert=3.2s
+[cluster stock r=24] vacuum=  17.0s rep=10307 pruned=0 R@40 vac=0.975 aff=0.969 reins=0.975 R@100=0.997 insert=3.0s
+[cluster stock r=25] vacuum=  20.4s rep=11902 pruned=0 R@40 vac=0.975 aff=0.946 reins=0.976 R@100=0.997 insert=3.8s
+[cluster stock] REINDEX 31.0s R@40=0.972
+[cluster prune r= 1] vacuum=   0.6s rep=0 pruned=23649 R@40 vac=0.970 aff=0.970 reins=0.971 R@100=0.995 insert=2.8s
+[cluster prune r= 2] vacuum=   0.8s rep=0 pruned=33097 R@40 vac=0.969 aff=1.000 reins=0.971 R@100=0.995 insert=2.8s
+[cluster prune r= 3] vacuum=   0.9s rep=0 pruned=37014 R@40 vac=0.971 aff=0.927 reins=0.971 R@100=0.995 insert=3.1s
+[cluster prune r= 4] vacuum=   0.9s rep=0 pruned=41837 R@40 vac=0.971 aff=0.982 reins=0.971 R@100=0.996 insert=3.0s
+[cluster prune r= 5] vacuum=   1.0s rep=0 pruned=45680 R@40 vac=0.970 aff=0.973 reins=0.970 R@100=0.996 insert=3.7s
+[cluster prune r= 6] vacuum=   0.8s rep=0 pruned=48689 R@40 vac=0.969 aff=0.956 reins=0.970 R@100=0.996 insert=3.1s
+[cluster prune r= 7] vacuum=   0.8s rep=0 pruned=52030 R@40 vac=0.969 aff=0.968 reins=0.969 R@100=0.996 insert=2.8s
+[cluster prune r= 8] vacuum=   1.0s rep=0 pruned=55047 R@40 vac=0.969 aff=0.953 reins=0.970 R@100=0.995 insert=2.9s
+[cluster prune r= 9] vacuum=   0.8s rep=0 pruned=56120 R@40 vac=0.968 aff=0.943 reins=0.970 R@100=0.995 insert=3.1s
+[cluster prune r=10] vacuum=   1.0s rep=0 pruned=57377 R@40 vac=0.968 aff=0.931 reins=0.969 R@100=0.995 insert=2.8s
+[cluster prune r=11] vacuum=   1.0s rep=0 pruned=56322 R@40 vac=0.968 aff=0.910 reins=0.969 R@100=0.995 insert=3.2s
+[cluster prune r=12] vacuum=   0.8s rep=0 pruned=56667 R@40 vac=0.968 aff=0.957 reins=0.969 R@100=0.996 insert=2.8s
+[cluster prune r=13] vacuum=   0.8s rep=0 pruned=56443 R@40 vac=0.968 aff=0.933 reins=0.969 R@100=0.995 insert=2.7s
+[cluster prune r=14] vacuum=   1.1s rep=0 pruned=57830 R@40 vac=0.968 aff=0.946 reins=0.969 R@100=0.995 insert=3.0s
+[cluster prune r=15] vacuum=   1.1s rep=0 pruned=58219 R@40 vac=0.968 aff=0.967 reins=0.968 R@100=0.995 insert=3.3s
+[cluster prune r=16] vacuum=   1.1s rep=0 pruned=59332 R@40 vac=0.968 aff=0.948 reins=0.968 R@100=0.995 insert=4.3s
+[cluster prune r=17] vacuum=   0.8s rep=0 pruned=60561 R@40 vac=0.967 aff=0.958 reins=0.967 R@100=0.994 insert=2.6s
+[cluster prune r=18] vacuum=   1.1s rep=0 pruned=62125 R@40 vac=0.967 aff=0.955 reins=0.967 R@100=0.995 insert=2.6s
+[cluster prune r=19] vacuum=   0.9s rep=0 pruned=63712 R@40 vac=0.965 aff=0.933 reins=0.966 R@100=0.994 insert=3.1s
+[cluster prune r=20] vacuum=   0.9s rep=0 pruned=63707 R@40 vac=0.966 aff=0.956 reins=0.966 R@100=0.994 insert=2.7s
+[cluster prune r=21] vacuum=   0.9s rep=0 pruned=63769 R@40 vac=0.964 aff=0.920 reins=0.965 R@100=0.994 insert=2.6s
+[cluster prune r=22] vacuum=   0.9s rep=0 pruned=64225 R@40 vac=0.965 aff=0.936 reins=0.966 R@100=0.994 insert=3.0s
+[cluster prune r=23] vacuum=   1.1s rep=0 pruned=63903 R@40 vac=0.964 aff=0.906 reins=0.966 R@100=0.995 insert=3.0s
+[cluster prune r=24] vacuum=   1.1s rep=0 pruned=64756 R@40 vac=0.965 aff=0.923 reins=0.966 R@100=0.995 insert=2.8s
+[cluster prune r=25] vacuum=   0.9s rep=0 pruned=66012 R@40 vac=0.964 aff=0.921 reins=0.966 R@100=0.995 insert=2.6s
+[cluster prune] REINDEX 30.6s R@40=0.972
+[cluster min8  r= 1] vacuum=   1.1s rep=342 pruned=22643 R@40 vac=0.971 aff=0.975 reins=0.972 R@100=0.996 insert=3.3s
+[cluster min8  r= 2] vacuum=   1.3s rep=345 pruned=31679 R@40 vac=0.971 aff=1.000 reins=0.972 R@100=0.996 insert=3.2s
+[cluster min8  r= 3] vacuum=   1.4s rep=332 pruned=35278 R@40 vac=0.971 aff=0.927 reins=0.971 R@100=0.996 insert=3.0s
+[cluster min8  r= 4] vacuum=   1.7s rep=461 pruned=39471 R@40 vac=0.970 aff=0.976 reins=0.970 R@100=0.996 insert=2.8s
+[cluster min8  r= 5] vacuum=   1.5s rep=303 pruned=43011 R@40 vac=0.968 aff=0.965 reins=0.969 R@100=0.996 insert=3.9s
+[cluster min8  r= 6] vacuum=   1.9s rep=457 pruned=45659 R@40 vac=0.969 aff=0.967 reins=0.970 R@100=0.996 insert=3.2s
+[cluster min8  r= 7] vacuum=   1.6s rep=507 pruned=48440 R@40 vac=0.969 aff=0.979 reins=0.968 R@100=0.996 insert=2.7s
+[cluster min8  r= 8] vacuum=   1.4s rep=376 pruned=51379 R@40 vac=0.969 aff=0.959 reins=0.969 R@100=0.995 insert=2.8s
+[cluster min8  r= 9] vacuum=   1.4s rep=413 pruned=52232 R@40 vac=0.968 aff=0.950 reins=0.969 R@100=0.996 insert=2.9s
+[cluster min8  r=10] vacuum=   1.4s rep=338 pruned=53192 R@40 vac=0.969 aff=0.956 reins=0.969 R@100=0.995 insert=2.8s
+[cluster min8  r=11] vacuum=   1.3s rep=208 pruned=52481 R@40 vac=0.969 aff=0.910 reins=0.969 R@100=0.996 insert=3.2s
+[cluster min8  r=12] vacuum=   1.2s rep=221 pruned=52920 R@40 vac=0.969 aff=0.957 reins=0.970 R@100=0.996 insert=2.9s
+[cluster min8  r=13] vacuum=   1.7s rep=332 pruned=52362 R@40 vac=0.968 aff=0.928 reins=0.969 R@100=0.995 insert=3.1s
+[cluster min8  r=14] vacuum=   1.9s rep=480 pruned=53340 R@40 vac=0.969 aff=0.958 reins=0.969 R@100=0.995 insert=2.8s
+[cluster min8  r=15] vacuum=   1.6s rep=470 pruned=53619 R@40 vac=0.969 aff=0.967 reins=0.970 R@100=0.995 insert=3.3s
+[cluster min8  r=16] vacuum=   1.6s rep=307 pruned=54952 R@40 vac=0.969 aff=0.952 reins=0.969 R@100=0.995 insert=3.4s
+[cluster min8  r=17] vacuum=   1.4s rep=401 pruned=56157 R@40 vac=0.967 aff=0.950 reins=0.968 R@100=0.994 insert=2.8s
+[cluster min8  r=18] vacuum=   2.2s rep=631 pruned=56993 R@40 vac=0.969 aff=0.975 reins=0.968 R@100=0.994 insert=3.2s
+[cluster min8  r=19] vacuum=   1.7s rep=344 pruned=58771 R@40 vac=0.967 aff=0.922 reins=0.968 R@100=0.994 insert=3.1s
+[cluster min8  r=20] vacuum=   1.8s rep=470 pruned=58902 R@40 vac=0.967 aff=0.959 reins=0.967 R@100=0.994 insert=2.7s
+[cluster min8  r=21] vacuum=   1.9s rep=542 pruned=58287 R@40 vac=0.966 aff=0.924 reins=0.967 R@100=0.994 insert=2.8s
+[cluster min8  r=22] vacuum=   1.8s rep=414 pruned=58902 R@40 vac=0.966 aff=0.921 reins=0.967 R@100=0.994 insert=2.7s
+[cluster min8  r=23] vacuum=   2.5s rep=612 pruned=57863 R@40 vac=0.967 aff=0.929 reins=0.967 R@100=0.995 insert=2.6s
+[cluster min8  r=24] vacuum=   2.0s rep=835 pruned=58219 R@40 vac=0.967 aff=0.931 reins=0.968 R@100=0.995 insert=2.5s
+[cluster min8  r=25] vacuum=   1.6s rep=491 pruned=59310 R@40 vac=0.965 aff=0.921 reins=0.967 R@100=0.994 insert=2.8s
+[cluster min8 ] REINDEX 30.8s R@40=0.972
+exit 0 Mon Oct 19 03:54:24 UTC 2026
