@@ -17,7 +17,7 @@ import psycopg
 from common import save, vectors
 from drnav.simulate import exact_knn
 from exp6_pgvector_vacuum import vec
-from exp7_vacuum_policies import POLICIES, deletion, recall, timed
+from exp7_vacuum_policies import deletion, recall, reset_policy, set_policy, timed
 
 
 def main():
@@ -31,11 +31,13 @@ def main():
     ap.add_argument("--policies", default="stock,prune,min4")
     ap.add_argument("--host", default="/home/drnavpg/run")
     ap.add_argument("--dbname", default="postgres")
+    ap.add_argument("--suffix", default="", help="appended to the output file name")
     args = ap.parse_args()
     X, Q = vectors(args.data, args.n, n_queries=args.queries)
     n = len(X)
     tag = f"_{args.data}{n // 1000}k" + ("" if args.dbname == "postgres" else f"_{args.dbname}")
     tag += "" if args.frac == 0.05 else f"_f{args.frac:g}"
+    tag += args.suffix
     notes = []
     conn = psycopg.connect(host=args.host, user="drnavpg", dbname=args.dbname, autocommit=True)
     conn.add_notice_handler(lambda d: notes.append(d.message_primary))
@@ -67,7 +69,6 @@ def main():
             gts.append((exact_knn(X, alive, Q, 10), {"": np.ones(len(Q), bool), "_affected": ~alive[nn0]}))
         full = {"": np.ones(len(Q), bool), "_affected": np.zeros(len(Q), bool)}
         for pname in args.policies.split(","):
-            mode, kmin = POLICIES[pname]
             cur.execute("DROP TABLE IF EXISTS items")
             cur.execute("CREATE TABLE items WITH (autovacuum_enabled = false) AS SELECT * FROM base")
             cur.execute("ALTER TABLE items ADD PRIMARY KEY (id)")
@@ -81,11 +82,10 @@ def main():
             for r, b in enumerate(batches, 1):
                 gt, subsets = gts[r - 1]
                 cur.execute("DELETE FROM items WHERE id = ANY(%s)", (cur_id[b].tolist(),))
-                cur.execute(f"SET hnsw.drnav_repair = {mode}")
-                cur.execute(f"SET hnsw.drnav_repair_min = {kmin}")
+                set_policy(cur, pname)
                 notes.clear()
                 row = {**base, "round": r, "vacuum_seconds": timed(cur, "VACUUM items")}
-                cur.execute("RESET hnsw.drnav_repair")
+                reset_policy(cur)
                 info = [s for s in notes if s.startswith("drnav:")]
                 if info:
                     w = info[-1].split()

@@ -29,7 +29,25 @@ from drnav.simulate import exact_knn
 from exp6_pgvector_vacuum import vec
 
 EFS = [40, 100]
-POLICIES = {"stock": (1, 1), "prune": (0, 1), "min2": (2, 2), "min4": (2, 4), "min8": (2, 8)}
+# name -> (drnav_repair, drnav_repair_min, drnav_repair_ef, drnav_backlinks)
+POLICIES = {"stock": (1, 1, 0, 1), "prune": (0, 1, 0, 1), "min2": (2, 2, 0, 1), "min4": (2, 4, 0, 1),
+            "min8": (2, 8, 0, 1),
+            # cheaper repair primitives / the 2-hop patch (no search) for nodes below the threshold
+            "patch": (3, 1, 0, 1), "min2patch": (4, 2, 0, 1), "min4patch": (4, 4, 0, 1),
+            "min8patch": (4, 8, 0, 1), "ef16": (1, 1, 16, 1), "ef32": (1, 1, 32, 1), "nobl": (1, 1, 0, 0),
+            "ef16nobl": (1, 1, 16, 0), "min4patch_ef16nobl": (4, 4, 16, 0), "min2patch_ef16nobl": (4, 2, 16, 0),
+            "min4patch_nobl": (4, 4, 0, 0)}
+GUCS = ("drnav_repair", "drnav_repair_min", "drnav_repair_ef", "drnav_backlinks")
+
+
+def set_policy(cur, pname):
+    for g, v in zip(GUCS, POLICIES[pname]):
+        cur.execute(f"SET hnsw.{g} = {v}")
+
+
+def reset_policy(cur):
+    for g in GUCS:
+        cur.execute(f"RESET hnsw.{g}")
 
 
 def recall(cur, Q, gt, subsets, id_mod):
@@ -82,13 +100,15 @@ def main():
     ap.add_argument("--queries", type=int, default=1000)
     ap.add_argument("--patterns", default="random,cluster")
     ap.add_argument("--fracs", default="0.05,0.10,0.20")
-    ap.add_argument("--policies", default=",".join(POLICIES))
+    ap.add_argument("--policies", default="stock,prune,min2,min4,min8")
     ap.add_argument("--host", default="/home/drnavpg/run")
     ap.add_argument("--dbname", default="postgres")
+    ap.add_argument("--suffix", default="", help="appended to the output file name")
     args = ap.parse_args()
     X, Q = vectors(args.data, args.n, n_queries=args.queries)
     n = len(X)
     tag = f"_{args.data}{n // 1000}k" + ("" if args.dbname == "postgres" else f"_{args.dbname}")
+    tag += args.suffix
     notes = []
     conn = psycopg.connect(host=args.host, user="drnavpg", dbname=args.dbname, autocommit=True)
     conn.add_notice_handler(lambda d: notes.append(d.message_primary))
@@ -124,7 +144,6 @@ def main():
                   f"affected queries {key['affected_queries']}", flush=True)
 
             for pname in args.policies.split(","):
-                mode, kmin = POLICIES[pname]
                 fresh_items(cur, n)
                 row = {**key, "policy": pname, "vacuum_noindex_seconds": noidx}
                 cur.execute("SELECT pg_relation_size('items_hnsw')")
@@ -132,11 +151,10 @@ def main():
                 cur.execute("DELETE FROM items WHERE id = ANY(%s)", (ids,))
                 if pname == "stock":
                     row.update({f"dead_{k}": v for k, v in recall(cur, Q, gt, subsets, n).items()})
-                cur.execute(f"SET hnsw.drnav_repair = {mode}")
-                cur.execute(f"SET hnsw.drnav_repair_min = {kmin}")
+                set_policy(cur, pname)
                 notes.clear()
                 row["vacuum_seconds"] = timed(cur, "VACUUM items")
-                cur.execute("RESET hnsw.drnav_repair")
+                reset_policy(cur)
                 info = [s for s in notes if s.startswith("drnav:")]
                 if info:
                     w = info[-1].split()
