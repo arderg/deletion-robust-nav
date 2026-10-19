@@ -5,7 +5,10 @@ Needs pgvector 0.8.7 with the drnav patch (pgvector/patch_pgvector.py), which ad
                          1 = stock repair (default)
                          2 = repair only elements that lost >= hnsw.drnav_repair_min links,
                              drop dead links of the rest
-and logs "drnav: repaired R pruned P" from VACUUM.
+                         3/4 = 2-hop patch (all / below the threshold)
+                         5 = local repair (pool of surviving + 2-hop neighbours, no search)
+                         6 = local repair above the threshold, drop dead links below
+and logs "drnav: repaired R pruned P ... local L fallback F" from VACUUM.
 
 H1  VACUUM time is not HNSW repair      -> VACUUM of the same deletions with no HNSW index.
 H2  Skipping repair is free             -> recall after VACUUM per policy, and after
@@ -36,8 +39,15 @@ POLICIES = {"stock": (1, 1, 0, 1), "prune": (0, 1, 0, 1), "min2": (2, 2, 0, 1), 
             "patch": (3, 1, 0, 1), "min2patch": (4, 2, 0, 1), "min4patch": (4, 4, 0, 1),
             "min8patch": (4, 8, 0, 1), "ef16": (1, 1, 16, 1), "ef32": (1, 1, 32, 1), "nobl": (1, 1, 0, 0),
             "ef16nobl": (1, 1, 16, 0), "min4patch_ef16nobl": (4, 4, 16, 0), "min2patch_ef16nobl": (4, 2, 16, 0),
-            "min4patch_nobl": (4, 4, 0, 0)}
-GUCS = ("drnav_repair", "drnav_repair_min", "drnav_repair_ef", "drnav_backlinks")
+            "min4patch_nobl": (4, 4, 0, 0),
+            # local repair: pgvector's own selection over a pool of surviving and 2-hop neighbours,
+            # no search; bl2 = back-links only for new links, x2 = always add the neighbours of the
+            # surviving neighbours, fb = search instead when the layer 0 pool has < 16 candidates
+            "local": (5, 1, 0, 1, 1, 0), "local_bl2": (5, 1, 0, 2, 1, 0), "local_x2": (5, 1, 0, 1, 2, 0),
+            "local_fb": (5, 1, 0, 1, 1, 16), "local_bl2_fb": (5, 1, 0, 2, 1, 16), "min2local": (6, 2, 0, 1, 1, 0),
+            "stock_bl2": (1, 1, 0, 2)}
+# shorter tuples leave the remaining GUCs at their defaults
+GUCS = ("drnav_repair", "drnav_repair_min", "drnav_repair_ef", "drnav_backlinks", "drnav_expand", "drnav_min_pool")
 
 
 def set_policy(cur, pname):
@@ -159,6 +169,9 @@ def main():
                 if info:
                     w = info[-1].split()
                     row["repaired"], row["pruned"] = int(w[2]), int(w[4])
+                    for k in ("local", "fallback"):
+                        if k in w:
+                            row[k] = int(w[w.index(k) + 1])
                 row.update({f"vacuum_{k}": v for k, v in recall(cur, Q, gt, subsets, n).items()})
                 # UPDATE-style churn: the deleted rows come back under new ids
                 row["reinsert_seconds"] = timed(

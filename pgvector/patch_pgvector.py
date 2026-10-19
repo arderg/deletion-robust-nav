@@ -9,21 +9,50 @@ def sub(path, old, new, count=1):
 # GUCs
 sub(f"{src}/hnsw.h", "extern int\thnsw_ef_search;",
     "extern int\thnsw_ef_search;\nextern int\thnsw_drnav_repair;\nextern int\thnsw_drnav_repair_min;\n"
-    "extern int\thnsw_drnav_repair_ef;\nextern int\thnsw_drnav_backlinks;")
+    "extern int\thnsw_drnav_repair_ef;\nextern int\thnsw_drnav_backlinks;\n"
+    "extern int\thnsw_drnav_expand;\nextern int\thnsw_drnav_min_pool;")
+sub(f"{src}/hnsw.h", "bool\t\tHnswLoadNeighborTids(",
+    "List\t   *DrnavSelectNeighbors(char *base, List *c, int lm, HnswSupport * support);\n"
+    "bool\t\tHnswLoadNeighborTids(")
 sub(f"{src}/hnsw.c", "int\t\t\thnsw_ef_search;",
     "int\t\t\thnsw_ef_search;\nint\t\t\thnsw_drnav_repair = 1;\nint\t\t\thnsw_drnav_repair_min = 1;\n"
-    "int\t\t\thnsw_drnav_repair_ef = 0;\nint\t\t\thnsw_drnav_backlinks = 1;")
+    "int\t\t\thnsw_drnav_repair_ef = 0;\nint\t\t\thnsw_drnav_backlinks = 1;\n"
+    "int\t\t\thnsw_drnav_expand = 1;\nint\t\t\thnsw_drnav_min_pool = 0;")
+
+# expose pgvector's own neighbour selection (Algorithm 4) to the local repair
+sub(f"{src}/hnswutils.c", "/*\n * Add connections\n */", '''/*
+ * drnav: neighbour selection on a candidate list built outside a graph search
+ */
+List *
+DrnavSelectNeighbors(char *base, List *c, int lm, HnswSupport * support)
+{
+	bool		closerSet = false;
+
+	return SelectNeighbors(base, c, lm, support, &closerSet, NULL, NULL, true);
+}
+
+/*
+ * Add connections
+ */''')
 sub(f"{src}/hnsw.c", '\tDefineCustomEnumVariable("hnsw.iterative_scan"',
     '\tDefineCustomIntVariable("hnsw.drnav_repair", "VACUUM repair policy (drnav experiment)",\n'
     '\t\t\t\t\t\t\t"0 = drop deleted links only, 1 = stock repair, 2 = repair if >= hnsw.drnav_repair_min '
-    'neighbours deleted else drop, 3 = 2-hop patch, 4 = repair if >= min else 2-hop patch",\n'
-    '\t\t\t\t\t\t\t&hnsw_drnav_repair, 1, 0, 4, PGC_USERSET, 0, NULL, NULL, NULL);\n'
+    'neighbours deleted else drop, 3 = 2-hop patch, 4 = repair if >= min else 2-hop patch, '
+    '5 = local repair, 6 = local repair if >= min else drop",\n'
+    '\t\t\t\t\t\t\t&hnsw_drnav_repair, 1, 0, 6, PGC_USERSET, 0, NULL, NULL, NULL);\n'
     '\tDefineCustomIntVariable("hnsw.drnav_repair_min", "Threshold for hnsw.drnav_repair = 2 and 4",\n'
     '\t\t\t\t\t\t\tNULL, &hnsw_drnav_repair_min, 1, 1, 1000, PGC_USERSET, 0, NULL, NULL, NULL);\n'
     '\tDefineCustomIntVariable("hnsw.drnav_repair_ef", "ef of VACUUM repair searches (0 = ef_construction)",\n'
     '\t\t\t\t\t\t\tNULL, &hnsw_drnav_repair_ef, 0, 0, 1000, PGC_USERSET, 0, NULL, NULL, NULL);\n'
-    '\tDefineCustomIntVariable("hnsw.drnav_backlinks", "VACUUM repair also updates the new neighbours (stock = 1)",\n'
-    '\t\t\t\t\t\t\tNULL, &hnsw_drnav_backlinks, 1, 0, 1, PGC_USERSET, 0, NULL, NULL, NULL);\n\n'
+    '\tDefineCustomIntVariable("hnsw.drnav_backlinks", "VACUUM repair also updates the new neighbours '
+    '(stock = 1, 2 = only neighbours that were not linked before)",\n'
+    '\t\t\t\t\t\t\tNULL, &hnsw_drnav_backlinks, 1, 0, 2, PGC_USERSET, 0, NULL, NULL, NULL);\n'
+    '\tDefineCustomIntVariable("hnsw.drnav_expand", "Local repair also takes neighbours of surviving neighbours '
+    '(0 = never, 1 = when the pool is smaller than the layer, 2 = always)",\n'
+    '\t\t\t\t\t\t\tNULL, &hnsw_drnav_expand, 1, 0, 2, PGC_USERSET, 0, NULL, NULL, NULL);\n'
+    '\tDefineCustomIntVariable("hnsw.drnav_min_pool", "Local repair falls back to a search when its layer 0 pool '
+    'is smaller than this",\n'
+    '\t\t\t\t\t\t\tNULL, &hnsw_drnav_min_pool, 0, 0, 1000, PGC_USERSET, 0, NULL, NULL, NULL);\n\n'
     '\tDefineCustomEnumVariable("hnsw.iterative_scan"')
 
 V = f"{src}/hnswvacuum.c"
@@ -273,6 +302,202 @@ DrnavPatch(HnswVacuumState * vacuumstate, HnswElement element)
 	UnlockReleaseBuffer(buf);
 }
 
+static long drnav_local = 0;
+static long drnav_fallback = 0;
+
+/*
+ * drnav: load an element for the local repair; NULL if already deleted. Elements
+ * being deleted by this vacuum come back with heaptidsLength 0.
+ */
+static HnswElement
+DrnavLoadElement(HnswVacuumState * vacuumstate, ItemPointer tid, HnswQuery * q, float *distance)
+{
+	char	   *base = NULL;
+	Buffer		buf;
+	Page		page;
+	HnswElementTuple etup;
+	HnswElement e = NULL;
+
+	buf = ReadBufferExtended(vacuumstate->index, MAIN_FORKNUM, ItemPointerGetBlockNumber(tid), RBM_NORMAL, vacuumstate->bas);
+	LockBuffer(buf, BUFFER_LOCK_SHARE);
+	page = BufferGetPage(buf);
+	etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, ItemPointerGetOffsetNumber(tid)));
+	if (HnswIsElementTuple(etup) && !etup->deleted)
+	{
+		e = HnswInitElementFromBlock(ItemPointerGetBlockNumber(tid), ItemPointerGetOffsetNumber(tid));
+		HnswLoadElementFromTuple(e, etup, true, q != NULL);
+		if (q != NULL)
+			*distance = DatumGetFloat8(FunctionCall2Coll(vacuumstate->support.procinfo, vacuumstate->support.collation,
+														 q->value, HnswGetValue(base, e)));
+	}
+	UnlockReleaseBuffer(buf);
+	return e;
+}
+
+/*
+ * drnav: add the unseen, surviving tids to the candidate pool
+ */
+static List *
+DrnavAddCandidates(HnswVacuumState * vacuumstate, List *c, List **live, List **dead, ItemPointerData *tids, int n,
+				   tidhash_hash * seen, HnswQuery * q)
+{
+	char	   *base = NULL;
+
+	for (int i = 0; i < n; i++)
+	{
+		HnswElement e;
+		HnswCandidate *hc;
+		float		distance;
+		bool		found;
+
+		if (!ItemPointerIsValid(&tids[i]))
+			continue;
+		tidhash_insert(seen, tids[i], &found);
+		if (found)
+			continue;
+		if (DeletingElement(vacuumstate->deleting, &tids[i]))
+		{
+			if (dead != NULL && (e = DrnavLoadElement(vacuumstate, &tids[i], NULL, NULL)) != NULL)
+				*dead = lappend(*dead, e);
+			continue;
+		}
+		e = DrnavLoadElement(vacuumstate, &tids[i], q, &distance);
+		if (e == NULL || e->heaptidsLength == 0)
+			continue;
+		hc = palloc_object(HnswCandidate);
+		HnswPtrStore(base, hc->element, e);
+		hc->distance = distance;
+		c = lappend(c, hc);
+		if (live != NULL)
+			*live = lappend(*live, e);
+	}
+	return c;
+}
+
+/*
+ * drnav: find new neighbours without a graph search. Per layer the pool holds
+ * the surviving neighbours, the neighbours of the deleted neighbours and, if
+ * hnsw.drnav_expand asks for it, the neighbours of the surviving neighbours;
+ * pgvector's own selection then picks from the pool. Returns false (nothing
+ * added) when the layer 0 pool is smaller than hnsw.drnav_min_pool.
+ */
+static bool
+DrnavFindLocalNeighbors(HnswVacuumState * vacuumstate, HnswElement element)
+{
+	char	   *base = NULL;
+	Relation	index = vacuumstate->index;
+	int			m = vacuumstate->m;
+	int			total = (element->level + 2) * m;
+	ItemPointerData *own = palloc0(sizeof(ItemPointerData) * total);
+	ItemPointerData *tids = palloc(sizeof(ItemPointerData) * m * 2);
+	List	  **pools = palloc0(sizeof(List *) * (element->level + 1));
+	ItemPointerData self;
+	HnswQuery	q;
+	Buffer		buf;
+	Page		page;
+	HnswNeighborTuple ntup;
+	int			count;
+
+	ItemPointerSet(&self, element->blkno, element->offno);
+	q.value = HnswGetValue(base, element);
+
+	buf = ReadBufferExtended(index, MAIN_FORKNUM, element->neighborPage, RBM_NORMAL, vacuumstate->bas);
+	LockBuffer(buf, BUFFER_LOCK_SHARE);
+	page = BufferGetPage(buf);
+	ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
+	count = Min(ntup->count, total);
+	memcpy(own, ntup->indextids, sizeof(ItemPointerData) * count);
+	UnlockReleaseBuffer(buf);
+
+	for (int lc = element->level; lc >= 0; lc--)
+	{
+		int			lm = HnswGetLayerM(m, lc);
+		int			start = (element->level - lc) * m;
+		tidhash_hash *seen = tidhash_create(CurrentMemoryContext, lm * lm * 2, NULL);
+		List	   *c = NIL;
+		List	   *live = NIL;
+		List	   *dead = NIL;
+		ListCell   *lc2;
+		bool		found;
+
+		if (start + lm > count)
+			continue;
+		tidhash_insert(seen, self, &found);
+		c = DrnavAddCandidates(vacuumstate, c, &live, &dead, own + start, lm, seen, &q);
+
+		foreach(lc2, dead)
+		{
+			HnswElement x = lfirst(lc2);
+
+			if (x->level >= lc && HnswLoadNeighborTids(x, tids, index, m, lm, lc))
+				c = DrnavAddCandidates(vacuumstate, c, NULL, NULL, tids, lm, seen, &q);
+		}
+
+		if (hnsw_drnav_expand == 2 || (hnsw_drnav_expand == 1 && list_length(c) < lm))
+		{
+			foreach(lc2, live)
+			{
+				HnswElement y = lfirst(lc2);
+
+				if (y->level >= lc && HnswLoadNeighborTids(y, tids, index, m, lm, lc))
+					c = DrnavAddCandidates(vacuumstate, c, NULL, NULL, tids, lm, seen, &q);
+			}
+		}
+
+		tidhash_destroy(seen);
+		pools[lc] = c;
+	}
+
+	if (pools[0] == NIL || list_length(pools[0]) < hnsw_drnav_min_pool)
+		return false;
+
+	for (int lc = element->level; lc >= 0; lc--)
+	{
+		HnswNeighborArray *a = HnswGetNeighbors(base, element, lc);
+		List	   *neighbors;
+		ListCell   *lc2;
+
+		if (pools[lc] == NIL)
+			continue;
+		neighbors = DrnavSelectNeighbors(base, pools[lc], HnswGetLayerM(m, lc), &vacuumstate->support);
+		foreach(lc2, neighbors)
+			a->items[a->length++] = *((HnswCandidate *) lfirst(lc2));
+	}
+	return true;
+}
+
+/*
+ * drnav: keep only the neighbours the element did not link to before, so the
+ * back-link pass skips links that already existed
+ */
+static void
+DrnavKeepNewLinks(HnswElement element, ItemPointerData *old, int count, int m)
+{
+	char	   *base = NULL;
+
+	for (int lc = element->level; lc >= 0; lc--)
+	{
+		HnswNeighborArray *a = HnswGetNeighbors(base, element, lc);
+		int			lm = HnswGetLayerM(m, lc);
+		int			start = (element->level - lc) * m;
+		int			w = 0;
+
+		for (int i = 0; i < a->length; i++)
+		{
+			HnswElement e = HnswPtrAccess(base, a->items[i].element);
+			bool		known = false;
+
+			for (int k = 0; k < lm && start + k < count && !known; k++)
+				known = ItemPointerIsValid(&old[start + k]) &&
+					ItemPointerGetBlockNumber(&old[start + k]) == e->blkno &&
+					ItemPointerGetOffsetNumber(&old[start + k]) == e->offno;
+			if (!known)
+				a->items[w++] = a->items[i];
+		}
+		a->length = w;
+	}
+}
+
 /*
  * Repair graph for a single element
  */'''
@@ -282,11 +507,11 @@ sub(V, """			if (!NeedsUpdated(vacuumstate, element))
 """, """			if (!NeedsUpdated(vacuumstate, element))
 				continue;
 
-			if (hnsw_drnav_repair != 1 &&
+			if (hnsw_drnav_repair != 1 && hnsw_drnav_repair != 5 &&
 				(hnsw_drnav_repair == 0 || hnsw_drnav_repair == 3 ||
 				 DrnavCountDeleted(vacuumstate, element) < hnsw_drnav_repair_min))
 			{
-				if (hnsw_drnav_repair >= 3)
+				if (hnsw_drnav_repair == 3 || hnsw_drnav_repair == 4)
 					DrnavPatch(vacuumstate, element);
 				else
 					DrnavPrune(vacuumstate, element);
@@ -297,19 +522,59 @@ sub(V, """			if (!NeedsUpdated(vacuumstate, element))
 """)
 sub(V, "\tint\t\t\tefConstruction = vacuumstate->efConstruction;",
     "\tint\t\t\tefConstruction = hnsw_drnav_repair_ef > 0 ? hnsw_drnav_repair_ef : vacuumstate->efConstruction;")
+sub(V, """	/* Find neighbors for element, skipping itself */
+	HnswFindElementNeighbors(base, element, entryPoint, index, support, m, efConstruction, true);
+""", """	/* Find neighbors for element, skipping itself */
+	if (hnsw_drnav_repair >= 5 && DrnavFindLocalNeighbors(vacuumstate, element))
+		drnav_local++;
+	else
+	{
+		if (hnsw_drnav_repair >= 5)
+		{
+			HnswInitNeighbors(base, element, m, NULL);
+			drnav_fallback++;
+		}
+		HnswFindElementNeighbors(base, element, entryPoint, index, support, m, efConstruction, true);
+	}
+""")
+sub(V, """	page = GenericXLogRegisterBuffer(state, buf, 0);
+
+	/* Overwrite tuple */
+	if (!PageIndexTupleOverwrite(""", """	page = GenericXLogRegisterBuffer(state, buf, 0);
+
+	if (hnsw_drnav_backlinks == 2)
+	{
+		HnswNeighborTuple oldtup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
+
+		drnavOldCount = Min(oldtup->count, (element->level + 2) * m);
+		drnavOld = palloc(sizeof(ItemPointerData) * Max(drnavOldCount, 1));
+		memcpy(drnavOld, oldtup->indextids, sizeof(ItemPointerData) * drnavOldCount);
+	}
+
+	/* Overwrite tuple */
+	if (!PageIndexTupleOverwrite(""")
+sub(V, """	char	   *base = NULL;
+
+	/* Skip if element is entry point */""", """	char	   *base = NULL;
+	ItemPointerData *drnavOld = NULL;
+	int			drnavOldCount = 0;
+
+	/* Skip if element is entry point */""")
 sub(V, """	/* Update neighbors */
 	HnswUpdateNeighborsOnDisk(index, support, element, m, false);
 }""", """	/* Update neighbors */
+	if (drnavOld != NULL)
+		DrnavKeepNewLinks(element, drnavOld, drnavOldCount, m);
 	if (hnsw_drnav_backlinks)
 		HnswUpdateNeighborsOnDisk(index, support, element, m, false);
 }""")
 sub(V, """	/* Repair entry point first */
 	RepairGraphEntryPoint(vacuumstate);
-""", """	drnav_repaired = drnav_pruned = drnav_filled = 0;
+""", """	drnav_repaired = drnav_pruned = drnav_filled = drnav_local = drnav_fallback = 0;
 
 	/* Repair entry point first */
 	RepairGraphEntryPoint(vacuumstate);
 """)
 sub(V, 'HnswBench("RepairGraph", RepairGraph(&vacuumstate));',
-    'HnswBench("RepairGraph", RepairGraph(&vacuumstate));\n\telog(INFO, "drnav: repaired %ld pruned %ld filled %ld (policy %d, min %d, ef %d, backlinks %d)", drnav_repaired, drnav_pruned, drnav_filled, hnsw_drnav_repair, hnsw_drnav_repair_min, hnsw_drnav_repair_ef, hnsw_drnav_backlinks);')
+    'HnswBench("RepairGraph", RepairGraph(&vacuumstate));\n\telog(INFO, "drnav: repaired %ld pruned %ld filled %ld (policy %d, min %d, ef %d, backlinks %d) local %ld fallback %ld (expand %d, min_pool %d)", drnav_repaired, drnav_pruned, drnav_filled, hnsw_drnav_repair, hnsw_drnav_repair_min, hnsw_drnav_repair_ef, hnsw_drnav_backlinks, drnav_local, drnav_fallback, hnsw_drnav_expand, hnsw_drnav_min_pool);')
 print("patched")

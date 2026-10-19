@@ -90,6 +90,9 @@ def main():
                 if info:
                     w = info[-1].split()
                     row["repaired"], row["pruned"] = int(w[2]), int(w[4])
+                    for k in ("local", "fallback"):
+                        if k in w:
+                            row[k] = int(w[w.index(k) + 1])
                 row.update({f"vacuum_{k}": v for k, v in recall(cur, Q, gt, subsets, n).items()})
                 cur_id[b] = b + r * n
                 row["reinsert_seconds"] = timed(
