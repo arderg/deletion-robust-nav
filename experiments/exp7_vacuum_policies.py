@@ -22,6 +22,7 @@ H3  Deletions are random in practice    -> same policies under clustered deletio
 H4  REINDEX is always fine              -> REINDEX with 0 and 4 parallel workers, --n 1000000.
 """
 import argparse
+import re
 import time
 
 import faiss
@@ -60,8 +61,20 @@ GUCS = ("drnav_repair", "drnav_repair_min", "drnav_repair_ef", "drnav_backlinks"
         "drnav_min_live")
 
 
+def policy_values(pname):
+    """A named policy, or a grid point spelled by its settings: letters r m e b x p l set
+    drnav_repair, _repair_min, _repair_ef, _backlinks, _expand, _min_pool, _min_live in GUCS
+    order, e.g. r7m2b2l50; letters left out keep the defaults r1 m1 e0 b1 x1 p0 l0."""
+    if pname in POLICIES:
+        return POLICIES[pname]
+    assert re.fullmatch(r"(?:[rmebxpl]\d+)+", pname), pname
+    vals = dict(zip("rmebxpl", (1, 1, 0, 1, 1, 0, 0)))
+    vals.update({k: int(v) for k, v in re.findall(r"([rmebxpl])(\d+)", pname)})
+    return tuple(vals[k] for k in "rmebxpl")
+
+
 def set_policy(cur, pname):
-    for g, v in zip(GUCS, POLICIES[pname]):
+    for g, v in zip(GUCS, policy_values(pname)):
         cur.execute(f"SET hnsw.{g} = {v}")
 
 
