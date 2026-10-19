@@ -10,14 +10,14 @@ def sub(path, old, new, count=1):
 sub(f"{src}/hnsw.h", "extern int\thnsw_ef_search;",
     "extern int\thnsw_ef_search;\nextern int\thnsw_drnav_repair;\nextern int\thnsw_drnav_repair_min;\n"
     "extern int\thnsw_drnav_repair_ef;\nextern int\thnsw_drnav_backlinks;\n"
-    "extern int\thnsw_drnav_expand;\nextern int\thnsw_drnav_min_pool;")
+    "extern int\thnsw_drnav_expand;\nextern int\thnsw_drnav_min_pool;\nextern int\thnsw_drnav_min_live;")
 sub(f"{src}/hnsw.h", "bool\t\tHnswLoadNeighborTids(",
     "List\t   *DrnavSelectNeighbors(char *base, List *c, int lm, HnswSupport * support);\n"
     "bool\t\tHnswLoadNeighborTids(")
 sub(f"{src}/hnsw.c", "int\t\t\thnsw_ef_search;",
     "int\t\t\thnsw_ef_search;\nint\t\t\thnsw_drnav_repair = 1;\nint\t\t\thnsw_drnav_repair_min = 1;\n"
     "int\t\t\thnsw_drnav_repair_ef = 0;\nint\t\t\thnsw_drnav_backlinks = 1;\n"
-    "int\t\t\thnsw_drnav_expand = 1;\nint\t\t\thnsw_drnav_min_pool = 0;")
+    "int\t\t\thnsw_drnav_expand = 1;\nint\t\t\thnsw_drnav_min_pool = 0;\nint\t\t\thnsw_drnav_min_live = 0;")
 
 # expose pgvector's own neighbour selection (Algorithm 4) to the local repair
 sub(f"{src}/hnswutils.c", "/*\n * Add connections\n */", '''/*
@@ -38,8 +38,8 @@ sub(f"{src}/hnsw.c", '\tDefineCustomEnumVariable("hnsw.iterative_scan"',
     '\tDefineCustomIntVariable("hnsw.drnav_repair", "VACUUM repair policy (drnav experiment)",\n'
     '\t\t\t\t\t\t\t"0 = drop deleted links only, 1 = stock repair, 2 = repair if >= hnsw.drnav_repair_min '
     'neighbours deleted else drop, 3 = 2-hop patch, 4 = repair if >= min else 2-hop patch, '
-    '5 = local repair, 6 = local repair if >= min else drop",\n'
-    '\t\t\t\t\t\t\t&hnsw_drnav_repair, 1, 0, 6, PGC_USERSET, 0, NULL, NULL, NULL);\n'
+    '5 = local repair, 6 = local repair if >= min else drop, 7 = local repair if >= min else 2-hop patch",\n'
+    '\t\t\t\t\t\t\t&hnsw_drnav_repair, 1, 0, 7, PGC_USERSET, 0, NULL, NULL, NULL);\n'
     '\tDefineCustomIntVariable("hnsw.drnav_repair_min", "Threshold for hnsw.drnav_repair = 2 and 4",\n'
     '\t\t\t\t\t\t\tNULL, &hnsw_drnav_repair_min, 1, 1, 1000, PGC_USERSET, 0, NULL, NULL, NULL);\n'
     '\tDefineCustomIntVariable("hnsw.drnav_repair_ef", "ef of VACUUM repair searches (0 = ef_construction)",\n'
@@ -52,7 +52,10 @@ sub(f"{src}/hnsw.c", '\tDefineCustomEnumVariable("hnsw.iterative_scan"',
     '\t\t\t\t\t\t\tNULL, &hnsw_drnav_expand, 1, 0, 2, PGC_USERSET, 0, NULL, NULL, NULL);\n'
     '\tDefineCustomIntVariable("hnsw.drnav_min_pool", "Local repair falls back to a search when its layer 0 pool '
     'is smaller than this",\n'
-    '\t\t\t\t\t\t\tNULL, &hnsw_drnav_min_pool, 0, 0, 1000, PGC_USERSET, 0, NULL, NULL, NULL);\n\n'
+    '\t\t\t\t\t\t\tNULL, &hnsw_drnav_min_pool, 0, 0, 1000, PGC_USERSET, 0, NULL, NULL, NULL);\n'
+    '\tDefineCustomIntVariable("hnsw.drnav_min_live", "Local repair falls back to a search when fewer than this '
+    'percent of the deleted neighbours\' layer 0 links survive",\n'
+    '\t\t\t\t\t\t\tNULL, &hnsw_drnav_min_live, 0, 0, 100, PGC_USERSET, 0, NULL, NULL, NULL);\n\n'
     '\tDefineCustomEnumVariable("hnsw.iterative_scan"')
 
 V = f"{src}/hnswvacuum.c"
@@ -379,7 +382,9 @@ DrnavAddCandidates(HnswVacuumState * vacuumstate, List *c, List **live, List **d
  * the surviving neighbours, the neighbours of the deleted neighbours and, if
  * hnsw.drnav_expand asks for it, the neighbours of the surviving neighbours;
  * pgvector's own selection then picks from the pool. Returns false (nothing
- * added) when the layer 0 pool is smaller than hnsw.drnav_min_pool.
+ * added) when the layer 0 pool is smaller than hnsw.drnav_min_pool, or when
+ * less than hnsw.drnav_min_live percent of the deleted neighbours' layer 0
+ * links survive (the deletion wiped out the area, so there is little to borrow).
  */
 static bool
 DrnavFindLocalNeighbors(HnswVacuumState * vacuumstate, HnswElement element)
@@ -397,6 +402,8 @@ DrnavFindLocalNeighbors(HnswVacuumState * vacuumstate, HnswElement element)
 	Page		page;
 	HnswNeighborTuple ntup;
 	int			count;
+	int			hops = 0;
+	int			deadHops = 0;
 
 	ItemPointerSet(&self, element->blkno, element->offno);
 	q.value = HnswGetValue(base, element);
@@ -430,7 +437,18 @@ DrnavFindLocalNeighbors(HnswVacuumState * vacuumstate, HnswElement element)
 			HnswElement x = lfirst(lc2);
 
 			if (x->level >= lc && HnswLoadNeighborTids(x, tids, index, m, lm, lc))
+			{
+				/* how much of the deleted neighbour's neighbourhood was deleted with it */
+				for (int i = 0; lc == 0 && i < lm; i++)
+				{
+					if (!ItemPointerIsValid(&tids[i]) || ItemPointerEquals(&tids[i], &self))
+						continue;
+					hops++;
+					if (DeletingElement(vacuumstate->deleting, &tids[i]))
+						deadHops++;
+				}
 				c = DrnavAddCandidates(vacuumstate, c, NULL, NULL, tids, lm, seen, &q);
+			}
 		}
 
 		if (hnsw_drnav_expand == 2 || (hnsw_drnav_expand == 1 && list_length(c) < lm))
@@ -449,6 +467,8 @@ DrnavFindLocalNeighbors(HnswVacuumState * vacuumstate, HnswElement element)
 	}
 
 	if (pools[0] == NIL || list_length(pools[0]) < hnsw_drnav_min_pool)
+		return false;
+	if (hnsw_drnav_min_live > 0 && hops > 0 && 100 * (hops - deadHops) < hnsw_drnav_min_live * hops)
 		return false;
 
 	for (int lc = element->level; lc >= 0; lc--)
@@ -511,7 +531,7 @@ sub(V, """			if (!NeedsUpdated(vacuumstate, element))
 				(hnsw_drnav_repair == 0 || hnsw_drnav_repair == 3 ||
 				 DrnavCountDeleted(vacuumstate, element) < hnsw_drnav_repair_min))
 			{
-				if (hnsw_drnav_repair == 3 || hnsw_drnav_repair == 4)
+				if (hnsw_drnav_repair == 3 || hnsw_drnav_repair == 4 || hnsw_drnav_repair == 7)
 					DrnavPatch(vacuumstate, element);
 				else
 					DrnavPrune(vacuumstate, element);
@@ -576,5 +596,5 @@ sub(V, """	/* Repair entry point first */
 	RepairGraphEntryPoint(vacuumstate);
 """)
 sub(V, 'HnswBench("RepairGraph", RepairGraph(&vacuumstate));',
-    'HnswBench("RepairGraph", RepairGraph(&vacuumstate));\n\telog(INFO, "drnav: repaired %ld pruned %ld filled %ld (policy %d, min %d, ef %d, backlinks %d) local %ld fallback %ld (expand %d, min_pool %d)", drnav_repaired, drnav_pruned, drnav_filled, hnsw_drnav_repair, hnsw_drnav_repair_min, hnsw_drnav_repair_ef, hnsw_drnav_backlinks, drnav_local, drnav_fallback, hnsw_drnav_expand, hnsw_drnav_min_pool);')
+    'HnswBench("RepairGraph", RepairGraph(&vacuumstate));\n\telog(INFO, "drnav: repaired %ld pruned %ld filled %ld (policy %d, min %d, ef %d, backlinks %d) local %ld fallback %ld (expand %d, min_pool %d, min_live %d)", drnav_repaired, drnav_pruned, drnav_filled, hnsw_drnav_repair, hnsw_drnav_repair_min, hnsw_drnav_repair_ef, hnsw_drnav_backlinks, drnav_local, drnav_fallback, hnsw_drnav_expand, hnsw_drnav_min_pool, hnsw_drnav_min_live);')
 print("patched")

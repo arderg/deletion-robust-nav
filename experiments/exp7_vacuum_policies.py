@@ -8,6 +8,7 @@ Needs pgvector 0.8.7 with the drnav patch (pgvector/patch_pgvector.py), which ad
                          3/4 = 2-hop patch (all / below the threshold)
                          5 = local repair (pool of surviving + 2-hop neighbours, no search)
                          6 = local repair above the threshold, drop dead links below
+                         7 = local repair above the threshold, 2-hop patch below
 and logs "drnav: repaired R pruned P ... local L fallback F" from VACUUM.
 
 H1  VACUUM time is not HNSW repair      -> VACUUM of the same deletions with no HNSW index.
@@ -45,9 +46,18 @@ POLICIES = {"stock": (1, 1, 0, 1), "prune": (0, 1, 0, 1), "min2": (2, 2, 0, 1), 
             # surviving neighbours, fb = search instead when the layer 0 pool has < 16 candidates
             "local": (5, 1, 0, 1, 1, 0), "local_bl2": (5, 1, 0, 2, 1, 0), "local_x2": (5, 1, 0, 1, 2, 0),
             "local_fb": (5, 1, 0, 1, 1, 16), "local_bl2_fb": (5, 1, 0, 2, 1, 16), "min2local": (6, 2, 0, 1, 1, 0),
-            "stock_bl2": (1, 1, 0, 2)}
+            "stock_bl2": (1, 1, 0, 2),
+            # search fallback when < X% of the deleted neighbours' links survive (wiped-out area);
+            # min2local_live50 = the full triage: drop / borrow / search
+            "local_live25": (5, 1, 0, 1, 1, 0, 25), "local_live50": (5, 1, 0, 1, 1, 0, 50),
+            "min2local_live50": (6, 2, 0, 1, 1, 0, 50),
+            # other methods' repair rules re-implemented inside pgvector (not their systems):
+            # FreshDiskANN = 2-hop pool + pruning for every affected item, no back-links;
+            # Greator = light 2-hop fill below 2 lost links, the FreshDiskANN repair above
+            "fresh": (5, 1, 0, 0, 0, 0), "greator": (7, 2, 0, 0, 0, 0)}
 # shorter tuples leave the remaining GUCs at their defaults
-GUCS = ("drnav_repair", "drnav_repair_min", "drnav_repair_ef", "drnav_backlinks", "drnav_expand", "drnav_min_pool")
+GUCS = ("drnav_repair", "drnav_repair_min", "drnav_repair_ef", "drnav_backlinks", "drnav_expand", "drnav_min_pool",
+        "drnav_min_live")
 
 
 def set_policy(cur, pname):
@@ -75,15 +85,44 @@ def recall(cur, Q, gt, subsets, id_mod):
     return out
 
 
-def deletion(kind, X, m, seed=1000):
-    rng = np.random.default_rng(seed)
-    if kind == "random":
-        return rng.choice(len(X), m, replace=False)
+def cluster_order(X, rng):
+    """Point ids grouped by k-means cluster (k=1000), clusters in random order."""
     km = faiss.Kmeans(X.shape[1], 1000, niter=20, seed=1)
     km.train(X.astype(np.float32))
     lab = km.index.search(X.astype(np.float32), 1)[1][:, 0]
-    order = np.concatenate([np.flatnonzero(lab == c) for c in rng.permutation(1000)])
-    return order[:m]
+    return np.concatenate([np.flatnonzero(lab == c) for c in rng.permutation(1000)])
+
+
+def mix(part, n, m, rng):
+    """part (whole clusters) topped up to m ids with random ids outside it."""
+    rest = np.setdiff1d(np.arange(n), part)
+    return np.concatenate([part, rng.choice(rest, m - len(part), replace=False)])
+
+
+def deletion(kind, X, m, seed=1000):
+    """random, cluster, or mixF: a share F of the batch as whole clusters, the rest random."""
+    rng = np.random.default_rng(seed)
+    if kind == "random":
+        return rng.choice(len(X), m, replace=False)
+    order = cluster_order(X, rng)
+    if kind == "cluster":
+        return order[:m]
+    return mix(order[:int(round(float(kind[3:]) * m))], len(X), m, rng)
+
+
+def relatedness(X, dele, k=10, sample=2000, seed=0):
+    """How grouped a deletion is: the share of a deleted point's k nearest neighbours that
+    were deleted too, rescaled so random deletion scores ~0 and a perfectly grouped one 1."""
+    rng = np.random.default_rng(seed)
+    dead = np.zeros(len(X), bool)
+    dead[dele] = True
+    s = rng.choice(dele, min(sample, len(dele)), replace=False)
+    index = faiss.IndexFlatL2(X.shape[1])
+    index.add(X.astype(np.float32))
+    nn = index.search(X[s].astype(np.float32), k + 1)[1][:, 1:]
+    share = float(dead[nn].mean())
+    p = len(dele) / len(X)
+    return share, (share - p) / (1 - p)
 
 
 def fresh_items(cur, n, index=True, workers=4):
@@ -142,8 +181,10 @@ def main():
             alive[dele] = False
             gt = exact_knn(X, alive, Q, 10)
             subsets = {"": np.ones(len(Q), bool), "_affected": ~alive[nn0]}
+            share, rel = relatedness(X, dele)
             key = {"data": args.data, "n": n, "pattern": kind, "del_frac": p,
-                   "affected_queries": int(subsets["_affected"].sum())}
+                   "affected_queries": int(subsets["_affected"].sum()),
+                   "deleted_nn_share": share, "relatedness": rel}
             ids = dele.tolist()
 
             # H1: the same VACUUM with no HNSW index
@@ -151,7 +192,8 @@ def main():
             cur.execute("DELETE FROM items WHERE id = ANY(%s)", (ids,))
             noidx = timed(cur, "VACUUM items")
             print(f"[{kind} p={p:.2f}] VACUUM without HNSW index {noidx:.1f}s "
-                  f"affected queries {key['affected_queries']}", flush=True)
+                  f"affected queries {key['affected_queries']} relatedness {rel:.2f} "
+                  f"(deleted-neighbour share {share:.2f})", flush=True)
 
             for pname in args.policies.split(","):
                 fresh_items(cur, n)

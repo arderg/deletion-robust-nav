@@ -17,7 +17,7 @@ import psycopg
 from common import save, vectors
 from drnav.simulate import exact_knn
 from exp6_pgvector_vacuum import vec
-from exp7_vacuum_policies import deletion, recall, reset_policy, set_policy, timed
+from exp7_vacuum_policies import deletion, mix, recall, relatedness, reset_policy, set_policy, timed
 
 
 def main():
@@ -59,9 +59,17 @@ def main():
         if kind == "cluster":
             order = deletion("cluster", X, n)
             batches = [np.roll(order, -r * m)[:m] for r in range(args.rounds)]
+        elif kind.startswith("mix"):
+            # a share F of each batch as the next whole clusters, the rest random
+            order = deletion("cluster", X, n)
+            mc = int(round(float(kind[3:]) * m))
+            rng = np.random.default_rng(3000)
+            batches = [mix(np.roll(order, -r * mc)[:mc], n, m, rng) for r in range(args.rounds)]
         else:
             rng = np.random.default_rng(2000)
             batches = [rng.choice(n, m, replace=False) for _ in range(args.rounds)]
+        rel = relatedness(X, batches[0])
+        print(f"[{kind}] relatedness {rel[1]:.2f} (deleted-neighbour share {rel[0]:.2f})", flush=True)
         gts = []
         for b in batches:
             alive = alive0.copy()
