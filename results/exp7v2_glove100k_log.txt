@@ -1,0 +1,62 @@
+start Mon Oct 19 07:47:44 UTC 2026
+[random p=0.05] VACUUM without HNSW index 0.0s affected queries 45
+[random p=0.05] stock vacuum=  69.2s rep=36765 pruned=0 R@40 all=0.799 aff=0.762 | reinsert 9.9s R@40=0.799 | dead R@40=0.786 reindex w0=35.6s w4=9.9s R@40=0.793 aff=0.756
+[random p=0.05] prune vacuum=   1.0s rep=0 pruned=76841 R@40 all=0.785 aff=0.753 | reinsert 8.5s R@40=0.788
+[random p=0.05] patch vacuum=   5.1s rep=0 pruned=76976 R@40 all=0.792 aff=0.742 | reinsert 9.7s R@40=0.793
+[random p=0.05] min2patch vacuum=  45.4s rep=23702 pruned=20093 R@40 all=0.795 aff=0.751 | reinsert 9.7s R@40=0.796
+[random p=0.05] min4patch vacuum=  13.2s rep=5523 pruned=58733 R@40 all=0.794 aff=0.760 | reinsert 9.1s R@40=0.794
+[random p=0.05] min8patch vacuum=   5.0s rep=44 pruned=76732 R@40 all=0.789 aff=0.751 | reinsert 10.2s R@40=0.787
+[random p=0.05] ef16  vacuum=  34.4s rep=50691 pruned=0 R@40 all=0.771 aff=0.731 | reinsert 9.3s R@40=0.777
+[random p=0.05] ef32  vacuum=  53.4s rep=38348 pruned=0 R@40 all=0.792 aff=0.767 | reinsert 10.1s R@40=0.794
+[random p=0.05] nobl  vacuum=  77.2s rep=76975 pruned=0 R@40 all=0.752 aff=0.731 | reinsert 9.0s R@40=0.764
+[random p=0.10] VACUUM without HNSW index 0.0s affected queries 101
+[random p=0.10] stock vacuum=  85.1s rep=47141 pruned=0 R@40 all=0.803 aff=0.806 | reinsert 18.0s R@40=0.801 | dead R@40=0.785 reindex w0=35.2s w4=9.7s R@40=0.794 aff=0.783
+[random p=0.10] prune vacuum=   1.3s rep=0 pruned=86979 R@40 all=0.780 aff=0.787 | reinsert 15.6s R@40=0.787
+[random p=0.10] patch vacuum=   8.2s rep=0 pruned=87021 R@40 all=0.790 aff=0.791 | reinsert 18.2s R@40=0.791
+[random p=0.10] min2patch vacuum=  74.3s rep=38836 pruned=11499 R@40 all=0.801 aff=0.808 | reinsert 20.5s R@40=0.795
+[random p=0.10] min4patch vacuum=  42.2s rep=20065 pruned=42627 R@40 all=0.801 aff=0.814 | reinsert 20.2s R@40=0.798
+[random p=0.10] min8patch vacuum=  10.3s rep=1317 pruned=84093 R@40 all=0.792 aff=0.794 | reinsert 18.9s R@40=0.791
+[random p=0.10] ef16  vacuum=  42.5s rep=61809 pruned=0 R@40 all=0.772 aff=0.796 | reinsert 16.3s R@40=0.780
+[random p=0.10] ef32  vacuum=  68.8s rep=49042 pruned=0 R@40 all=0.794 aff=0.794 | reinsert 18.9s R@40=0.794
+[random p=0.10] nobl  vacuum=  92.9s rep=86994 pruned=0 R@40 all=0.725 aff=0.720 | reinsert 16.9s R@40=0.755
+[random p=0.20] VACUUM without HNSW index 0.0s affected queries 206
+[random p=0.20] stock vacuum= 107.4s rep=53203 pruned=0 R@40 all=0.804 aff=0.816 | reinsert 39.5s R@40=0.796 | dead R@40=0.783 reindex w0=28.3s w4=8.3s R@40=0.798 aff=0.811
+[random p=0.20] prune vacuum=   1.4s rep=0 pruned=79939 R@40 all=0.769 aff=0.765 | reinsert 30.6s R@40=0.787
+[random p=0.20] patch vacuum=  13.4s rep=0 pruned=79936 R@40 all=0.785 aff=0.794 | reinsert 37.6s R@40=0.784
+[random p=0.20] min2patch vacuum= 101.9s rep=49457 pruned=4525 R@40 all=0.805 aff=0.818 | reinsert 41.3s R@40=0.792
+[random p=0.20] min4patch vacuum=  88.9s rep=39491 pruned=17889 R@40 all=0.802 aff=0.816 | reinsert 39.7s R@40=0.792
+[random p=0.20] min8patch vacuum=  38.9s rep=14641 pruned=56878 R@40 all=0.798 aff=0.801 | reinsert 38.5s R@40=0.793
+[random p=0.20] ef16  vacuum=  47.7s rep=62843 pruned=0 R@40 all=0.773 aff=0.779 | reinsert 32.8s R@40=0.782
+[random p=0.20] ef32  vacuum=  75.4s rep=54628 pruned=0 R@40 all=0.804 aff=0.804 | reinsert 34.5s R@40=0.794
+[random p=0.20] nobl  vacuum= 104.2s rep=79944 pruned=0 R@40 all=0.747 aff=0.751 | reinsert 31.4s R@40=0.773
+[cluster p=0.05] VACUUM without HNSW index 0.0s affected queries 65
+[cluster p=0.05] stock vacuum=  55.5s rep=29970 pruned=0 R@40 all=0.792 aff=0.757 | reinsert 9.5s R@40=0.793 | dead R@40=0.781 reindex w0=38.0s w4=10.2s R@40=0.795 aff=0.755
+[cluster p=0.05] prune vacuum=   0.9s rep=0 pruned=57695 R@40 all=0.781 aff=0.740 | reinsert 8.1s R@40=0.787
+[cluster p=0.05] patch vacuum=   3.3s rep=0 pruned=57776 R@40 all=0.788 aff=0.762 | reinsert 9.1s R@40=0.791
+[cluster p=0.05] min2patch vacuum=  40.3s rep=19059 pruned=15826 R@40 all=0.796 aff=0.758 | reinsert 9.7s R@40=0.797
+[cluster p=0.05] min4patch vacuum=  16.6s rep=7122 pruned=37561 R@40 all=0.791 aff=0.757 | reinsert 10.4s R@40=0.792
+[cluster p=0.05] min8patch vacuum=   5.5s rep=1045 pruned=54135 R@40 all=0.786 aff=0.745 | reinsert 9.4s R@40=0.790
+[cluster p=0.05] ef16  vacuum=  30.2s rep=39597 pruned=0 R@40 all=0.778 aff=0.729 | reinsert 8.5s R@40=0.778
+[cluster p=0.05] ef32  vacuum=  44.5s rep=31531 pruned=0 R@40 all=0.792 aff=0.763 | reinsert 9.4s R@40=0.792
+[cluster p=0.05] nobl  vacuum=  63.9s rep=57683 pruned=0 R@40 all=0.767 aff=0.732 | reinsert 8.9s R@40=0.770
+[cluster p=0.10] VACUUM without HNSW index 0.0s affected queries 104
+[cluster p=0.10] stock vacuum=  77.5s rep=38889 pruned=0 R@40 all=0.801 aff=0.758 | reinsert 17.5s R@40=0.798 | dead R@40=0.782 reindex w0=32.5s w4=9.6s R@40=0.791 aff=0.745
+[cluster p=0.10] prune vacuum=   1.2s rep=0 pruned=73079 R@40 all=0.779 aff=0.722 | reinsert 14.8s R@40=0.790
+[cluster p=0.10] patch vacuum=   5.7s rep=0 pruned=73113 R@40 all=0.788 aff=0.724 | reinsert 19.2s R@40=0.786
+[cluster p=0.10] min2patch vacuum=  63.0s rep=29649 pruned=13030 R@40 all=0.799 aff=0.753 | reinsert 20.1s R@40=0.797
+[cluster p=0.10] min4patch vacuum=  35.8s rep=14959 pruned=37712 R@40 all=0.791 aff=0.747 | reinsert 19.2s R@40=0.791
+[cluster p=0.10] min8patch vacuum=  10.9s rep=2910 pruned=65258 R@40 all=0.786 aff=0.746 | reinsert 18.8s R@40=0.789
+[cluster p=0.10] ef16  vacuum=  37.7s rep=50372 pruned=0 R@40 all=0.776 aff=0.723 | reinsert 16.5s R@40=0.779
+[cluster p=0.10] ef32  vacuum=  57.8s rep=40757 pruned=0 R@40 all=0.789 aff=0.737 | reinsert 19.3s R@40=0.786
+[cluster p=0.10] nobl  vacuum=  77.2s rep=73264 pruned=0 R@40 all=0.751 aff=0.690 | reinsert 18.1s R@40=0.761
+[cluster p=0.20] VACUUM without HNSW index 0.0s affected queries 223
+[cluster p=0.20] stock vacuum=  89.8s rep=45509 pruned=0 R@40 all=0.797 aff=0.746 | reinsert 39.3s R@40=0.796 | dead R@40=0.770 reindex w0=29.2s w4=8.1s R@40=0.793 aff=0.742
+[cluster p=0.20] prune vacuum=   1.4s rep=0 pruned=75394 R@40 all=0.764 aff=0.691 | reinsert 32.8s R@40=0.786
+[cluster p=0.20] patch vacuum=   8.3s rep=0 pruned=75374 R@40 all=0.785 aff=0.735 | reinsert 36.8s R@40=0.789
+[cluster p=0.20] min2patch vacuum=  85.4s rep=40156 pruned=7044 R@40 all=0.801 aff=0.749 | reinsert 38.2s R@40=0.796
+[cluster p=0.20] min4patch vacuum=  64.6s rep=28899 pruned=23394 R@40 all=0.797 aff=0.740 | reinsert 38.0s R@40=0.796
+[cluster p=0.20] min8patch vacuum=  31.9s rep=10771 pruned=54749 R@40 all=0.795 aff=0.747 | reinsert 38.1s R@40=0.785
+[cluster p=0.20] ef16  vacuum=  43.1s rep=55185 pruned=0 R@40 all=0.768 aff=0.709 | reinsert 36.1s R@40=0.778
+[cluster p=0.20] ef32  vacuum=  69.3s rep=47202 pruned=0 R@40 all=0.794 aff=0.733 | reinsert 40.1s R@40=0.789
+[cluster p=0.20] nobl  vacuum= 100.2s rep=75427 pruned=0 R@40 all=0.745 aff=0.690 | reinsert 37.2s R@40=0.774
+exit 0 Mon Oct 19 09:14:10 UTC 2026

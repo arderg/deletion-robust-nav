@@ -1,0 +1,23 @@
+[random p=0.10] VACUUM without HNSW index 0.0s affected queries 19
+[random p=0.10] stock vacuum=   8.5s rep=8529 pruned=0 R@40 all=0.994 aff=0.989 | reinsert 2.9s R@40=0.996 | dead R@40=0.994 reindex w0=4.1s w4=1.2s R@40=0.995 aff=1.000
+[random p=0.10] prune vacuum=   0.3s rep=0 pruned=17392 R@40 all=0.994 aff=0.995 | reinsert 2.3s R@40=0.996
+[random p=0.10] patch vacuum=   1.2s rep=0 pruned=17394 R@40 all=0.995 aff=0.995 | reinsert 2.4s R@40=0.997
+[random p=0.10] local vacuum=   4.2s rep=7577 pruned=0 R@40 all=0.996 aff=0.995 | reinsert 2.9s R@40=0.997
+[random p=0.10] local_bl2 vacuum=   2.2s rep=15156 pruned=0 R@40 all=0.996 aff=0.995 | reinsert 2.3s R@40=0.997
+[random p=0.10] local_x2 vacuum=   6.7s rep=7784 pruned=0 R@40 all=0.992 aff=0.989 | reinsert 2.8s R@40=0.994
+[random p=0.10] local_fb vacuum=   4.1s rep=7579 pruned=0 R@40 all=0.996 aff=0.995 | reinsert 2.3s R@40=0.992
+[random p=0.10] local_bl2_fb vacuum=   2.4s rep=15168 pruned=0 R@40 all=0.996 aff=0.995 | reinsert 2.8s R@40=0.996
+[random p=0.10] min2local vacuum=   3.4s rep=6210 pruned=2185 R@40 all=0.995 aff=0.995 | reinsert 2.8s R@40=0.995
+[random p=0.10] stock_bl2 vacuum=   9.3s rep=15479 pruned=0 R@40 all=0.990 aff=0.989 | reinsert 2.4s R@40=0.989
+WARNING clustering 20000 points to 1000 centroids: please provide at least 39000 training points
+[cluster p=0.10] VACUUM without HNSW index 0.0s affected queries 17
+[cluster p=0.10] stock vacuum=   7.2s rep=7165 pruned=0 R@40 all=0.996 aff=0.994 | reinsert 2.3s R@40=0.996 | dead R@40=0.996 reindex w0=4.1s w4=1.3s R@40=0.996 aff=1.000
+[cluster p=0.10] prune vacuum=   0.2s rep=0 pruned=14186 R@40 all=0.993 aff=0.988 | reinsert 1.9s R@40=0.992
+[cluster p=0.10] patch vacuum=   0.9s rep=0 pruned=14156 R@40 all=0.994 aff=0.988 | reinsert 2.7s R@40=0.995
+[cluster p=0.10] local vacuum=   3.8s rep=6319 pruned=0 R@40 all=0.995 aff=0.994 | reinsert 3.0s R@40=0.994
+[cluster p=0.10] local_bl2 vacuum=   1.6s rep=11996 pruned=0 R@40 all=0.996 aff=0.994 | reinsert 2.3s R@40=0.995
+[cluster p=0.10] local_x2 vacuum=   6.1s rep=6564 pruned=0 R@40 all=0.996 aff=0.994 | reinsert 2.4s R@40=0.995
+[cluster p=0.10] local_fb vacuum=   3.6s rep=6271 pruned=0 R@40 all=0.995 aff=0.994 | reinsert 0.0s R@40=0.904
+[cluster p=0.10] local_bl2_fb vacuum=   0.0s rep=-1 pruned=-1 R@40 all=0.000 aff=0.000 | reinsert 0.0s R@40=0.000
+[cluster p=0.10] min2local vacuum=   0.0s rep=-1 pruned=-1 R@40 all=0.000 aff=0.000 | reinsert 0.0s R@40=0.000
+[cluster p=0.10] stock_bl2 vacuum=   0.0s rep=-1 pruned=-1 R@40 all=0.000 aff=0.000 | reinsert 0.0s R@40=0.000

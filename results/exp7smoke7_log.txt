@@ -1,0 +1,8 @@
+WARNING clustering 20000 points to 1000 centroids: please provide at least 39000 training points
+[cluster p=0.10] VACUUM without HNSW index 0.0s affected queries 85 relatedness 0.25 (deleted-neighbour share 0.33)
+[cluster p=0.10] stock vacuum=   8.1s rep=7163 pruned=0 R@40 all=0.992 aff=0.987 | reinsert 3.1s R@40=0.992 | dead R@40=0.989 reindex w0=4.0s w4=1.4s R@40=0.989 aff=0.986
+[cluster p=0.10] fresh vacuum=   1.2s rep=14164 pruned=0 R@40 all=0.990 aff=0.989 | reinsert 2.9s R@40=0.989
+[cluster p=0.10] greator vacuum=   1.5s rep=10761 pruned=3459 R@40 all=0.991 aff=0.989 | reinsert 2.9s R@40=0.989
+[cluster p=0.10] local_live50 vacuum=   4.6s rep=6313 pruned=0 R@40 all=0.990 aff=0.986 | reinsert 3.0s R@40=0.991
+[cluster p=0.10] local_bl2_live50 vacuum=   2.2s rep=11947 pruned=0 R@40 all=0.990 aff=0.985 | reinsert 2.9s R@40=0.989
+[cluster p=0.10] min2local_live50 vacuum=   3.8s rep=4939 pruned=2185 R@40 all=0.990 aff=0.986 | reinsert 2.9s R@40=0.989

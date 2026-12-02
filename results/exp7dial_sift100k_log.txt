@@ -1,0 +1,55 @@
+[random p=0.10] VACUUM without HNSW index 0.0s affected queries 111 relatedness 0.01 (deleted-neighbour share 0.11)
+[random p=0.10] stock vacuum=  55.5s rep=39422 pruned=0 R@40 all=0.974 aff=0.966 | reinsert 15.7s R@40=0.973 | dead R@40=0.969 reindex w0=56.3s w4=14.4s R@40=0.973 aff=0.963
+[random p=0.10] prune vacuum=   1.2s rep=0 pruned=86975 R@40 all=0.963 aff=0.950 | reinsert 10.8s R@40=0.969
+[random p=0.10] patch vacuum=   6.8s rep=0 pruned=86998 R@40 all=0.970 aff=0.966 | reinsert 13.6s R@40=0.969
+[random p=0.10] fresh vacuum=   9.9s rep=86976 pruned=0 R@40 all=0.972 aff=0.970 | reinsert 14.1s R@40=0.970
+[random p=0.10] greator vacuum=   9.4s rep=76638 pruned=10342 R@40 all=0.972 aff=0.970 | reinsert 14.2s R@40=0.971
+[random p=0.10] local vacuum=  37.2s rep=47442 pruned=0 R@40 all=0.973 aff=0.968 | reinsert 14.5s R@40=0.970
+[random p=0.10] local_bl2 vacuum=  13.7s rep=66992 pruned=0 R@40 all=0.973 aff=0.969 | reinsert 15.7s R@40=0.972
+[random p=0.10] local_live50 vacuum=  35.1s rep=47422 pruned=0 R@40 all=0.974 aff=0.971 | reinsert 15.0s R@40=0.971
+[random p=0.10] local_bl2_live50 vacuum=  12.8s rep=67015 pruned=0 R@40 all=0.973 aff=0.968 | reinsert 15.4s R@40=0.972
+[random p=0.10] min2local_live50 vacuum=  26.8s rep=37139 pruned=13657 R@40 all=0.973 aff=0.967 | reinsert 15.1s R@40=0.972
+[mix0.25 p=0.10] VACUUM without HNSW index 0.0s affected queries 88 relatedness 0.06 (deleted-neighbour share 0.16)
+[mix0.25 p=0.10] stock vacuum=  52.8s rep=37898 pruned=0 R@40 all=0.975 aff=0.967 | reinsert 15.1s R@40=0.974 | dead R@40=0.972 reindex w0=57.8s w4=13.4s R@40=0.973 aff=0.959
+[mix0.25 p=0.10] prune vacuum=   1.2s rep=0 pruned=85145 R@40 all=0.964 aff=0.952 | reinsert 11.3s R@40=0.968
+[mix0.25 p=0.10] patch vacuum=   6.7s rep=0 pruned=85119 R@40 all=0.969 aff=0.960 | reinsert 14.1s R@40=0.968
+[mix0.25 p=0.10] fresh vacuum=   9.1s rep=85124 pruned=0 R@40 all=0.972 aff=0.964 | reinsert 14.7s R@40=0.969
+[mix0.25 p=0.10] greator vacuum=   8.9s rep=71489 pruned=13638 R@40 all=0.971 aff=0.964 | reinsert 14.2s R@40=0.968
+[mix0.25 p=0.10] local vacuum=  32.2s rep=45776 pruned=0 R@40 all=0.972 aff=0.965 | reinsert 14.9s R@40=0.968
+[mix0.25 p=0.10] local_bl2 vacuum=  12.7s rep=65362 pruned=0 R@40 all=0.973 aff=0.964 | reinsert 15.9s R@40=0.970
+[mix0.25 p=0.10] local_live50 vacuum=  33.2s rep=45601 pruned=0 R@40 all=0.973 aff=0.970 | reinsert 14.9s R@40=0.970
+[mix0.25 p=0.10] local_bl2_live50 vacuum=  12.4s rep=65263 pruned=0 R@40 all=0.974 aff=0.967 | reinsert 14.8s R@40=0.971
+[mix0.25 p=0.10] min2local_live50 vacuum=  25.0s rep=34735 pruned=14941 R@40 all=0.972 aff=0.967 | reinsert 14.6s R@40=0.970
+[mix0.5 p=0.10] VACUUM without HNSW index 0.0s affected queries 87 relatedness 0.15 (deleted-neighbour share 0.24)
+[mix0.5 p=0.10] stock vacuum=  53.9s rep=36047 pruned=0 R@40 all=0.976 aff=0.967 | reinsert 14.8s R@40=0.972 | dead R@40=0.971 reindex w0=56.9s w4=14.0s R@40=0.972 aff=0.956
+[mix0.5 p=0.10] prune vacuum=   1.2s rep=0 pruned=81999 R@40 all=0.965 aff=0.943 | reinsert 12.2s R@40=0.969
+[mix0.5 p=0.10] patch vacuum=   6.6s rep=0 pruned=81987 R@40 all=0.970 aff=0.953 | reinsert 14.2s R@40=0.970
+[mix0.5 p=0.10] fresh vacuum=   8.3s rep=81986 pruned=0 R@40 all=0.972 aff=0.949 | reinsert 14.9s R@40=0.970
+[mix0.5 p=0.10] greator vacuum=   7.7s rep=64381 pruned=17570 R@40 all=0.972 aff=0.952 | reinsert 13.5s R@40=0.968
+[mix0.5 p=0.10] local vacuum=  34.2s rep=43724 pruned=0 R@40 all=0.972 aff=0.956 | reinsert 15.5s R@40=0.970
+[mix0.5 p=0.10] local_bl2 vacuum=  12.1s rep=62944 pruned=0 R@40 all=0.973 aff=0.955 | reinsert 15.5s R@40=0.971
+[mix0.5 p=0.10] local_live50 vacuum=  34.3s rep=43255 pruned=0 R@40 all=0.972 aff=0.956 | reinsert 15.3s R@40=0.971
+[mix0.5 p=0.10] local_bl2_live50 vacuum=  12.8s rep=62521 pruned=0 R@40 all=0.974 aff=0.962 | reinsert 15.9s R@40=0.973
+[mix0.5 p=0.10] min2local_live50 vacuum=  25.2s rep=31816 pruned=15785 R@40 all=0.973 aff=0.959 | reinsert 13.8s R@40=0.971
+[mix0.75 p=0.10] VACUUM without HNSW index 0.0s affected queries 87 relatedness 0.24 (deleted-neighbour share 0.31)
+[mix0.75 p=0.10] stock vacuum=  45.5s rep=33634 pruned=0 R@40 all=0.976 aff=0.978 | reinsert 14.1s R@40=0.975 | dead R@40=0.972 reindex w0=52.8s w4=13.9s R@40=0.973 aff=0.966
+[mix0.75 p=0.10] prune vacuum=   1.2s rep=0 pruned=75459 R@40 all=0.967 aff=0.949 | reinsert 11.8s R@40=0.970
+[mix0.75 p=0.10] patch vacuum=   5.5s rep=0 pruned=75434 R@40 all=0.972 aff=0.963 | reinsert 14.2s R@40=0.971
+[mix0.75 p=0.10] fresh vacuum=   7.7s rep=75456 pruned=0 R@40 all=0.973 aff=0.962 | reinsert 14.4s R@40=0.972
+[mix0.75 p=0.10] greator vacuum=   7.0s rep=54793 pruned=20695 R@40 all=0.975 aff=0.966 | reinsert 14.5s R@40=0.973
+[mix0.75 p=0.10] local vacuum=  29.5s rep=40210 pruned=0 R@40 all=0.973 aff=0.968 | reinsert 15.2s R@40=0.972
+[mix0.75 p=0.10] local_bl2 vacuum=  10.0s rep=58392 pruned=0 R@40 all=0.974 aff=0.967 | reinsert 15.5s R@40=0.972
+[mix0.75 p=0.10] local_live50 vacuum=  32.1s rep=39576 pruned=0 R@40 all=0.973 aff=0.971 | reinsert 15.6s R@40=0.971
+[mix0.75 p=0.10] local_bl2_live50 vacuum=  11.6s rep=57620 pruned=0 R@40 all=0.974 aff=0.963 | reinsert 15.1s R@40=0.972
+[mix0.75 p=0.10] min2local_live50 vacuum=  22.7s rep=27911 pruned=16370 R@40 all=0.973 aff=0.967 | reinsert 15.1s R@40=0.971
+[cluster p=0.10] VACUUM without HNSW index 0.0s affected queries 92 relatedness 0.33 (deleted-neighbour share 0.39)
+[cluster p=0.10] stock vacuum=  45.8s rep=30611 pruned=0 R@40 all=0.976 aff=0.965 | reinsert 14.9s R@40=0.975 | dead R@40=0.970 reindex w0=57.5s w4=14.6s R@40=0.972 aff=0.973
+[cluster p=0.10] prune vacuum=   1.0s rep=0 pruned=63476 R@40 all=0.968 aff=0.957 | reinsert 12.9s R@40=0.969
+[cluster p=0.10] patch vacuum=   4.5s rep=0 pruned=63577 R@40 all=0.972 aff=0.963 | reinsert 14.5s R@40=0.970
+[cluster p=0.10] fresh vacuum=   6.5s rep=63601 pruned=0 R@40 all=0.974 aff=0.972 | reinsert 14.0s R@40=0.971
+[cluster p=0.10] greator vacuum=   5.8s rep=45913 pruned=17647 R@40 all=0.974 aff=0.975 | reinsert 14.7s R@40=0.973
+[cluster p=0.10] local vacuum=  25.9s rep=34883 pruned=0 R@40 all=0.974 aff=0.974 | reinsert 15.4s R@40=0.971
+[cluster p=0.10] local_bl2 vacuum=   9.3s rep=50011 pruned=0 R@40 all=0.974 aff=0.973 | reinsert 16.5s R@40=0.973
+[cluster p=0.10] local_live50 vacuum=  27.9s rep=34199 pruned=0 R@40 all=0.974 aff=0.971 | reinsert 14.7s R@40=0.971
+[cluster p=0.10] local_bl2_live50 vacuum=  10.7s rep=48922 pruned=0 R@40 all=0.974 aff=0.973 | reinsert 14.1s R@40=0.971
+[cluster p=0.10] min2local_live50 vacuum=  20.2s rep=24500 pruned=13281 R@40 all=0.972 aff=0.968 | reinsert 14.6s R@40=0.970

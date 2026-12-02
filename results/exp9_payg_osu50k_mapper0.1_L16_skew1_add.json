@@ -1,0 +1,212 @@
+[
+ {
+  "strategy": "search",
+  "round": 1,
+  "recall_popular": 0.8416,
+  "recall_uniform": 0.802,
+  "query_dists": 306.077,
+  "cost": 44937021,
+  "cost_vs_search": 1.0,
+  "upgraded": 0
+ },
+ {
+  "strategy": "borrow_add",
+  "round": 1,
+  "recall_popular": 0.8524,
+  "recall_uniform": 0.8302,
+  "query_dists": 363.802,
+  "cost": 15483811,
+  "cost_vs_search": 0.3445669217814861,
+  "upgraded": 0
+ },
+ {
+  "strategy": "search_add",
+  "round": 1,
+  "recall_popular": 0.86475,
+  "recall_uniform": 0.83,
+  "query_dists": 366.6295,
+  "cost": 46386410,
+  "cost_vs_search": 1.032253784691246,
+  "upgraded": 0
+ },
+ {
+  "strategy": "payg",
+  "round": 1,
+  "recall_popular": 0.85145,
+  "recall_uniform": 0.8166,
+  "query_dists": 360.4695,
+  "cost": 0,
+  "cost_vs_search": 0.0,
+  "upgraded": 0
+ },
+ {
+  "strategy": "payg",
+  "round": 2,
+  "recall_popular": 0.86795,
+  "recall_uniform": 0.8256,
+  "query_dists": 371.845,
+  "cost": 3844675,
+  "cost_vs_search": 0.08555696204249943,
+  "upgraded": 5658
+ },
+ {
+  "strategy": "payg",
+  "round": 3,
+  "recall_popular": 0.86915,
+  "recall_uniform": 0.825,
+  "query_dists": 371.246,
+  "cost": 4773277,
+  "cost_vs_search": 0.10622148272801617,
+  "upgraded": 7130
+ },
+ {
+  "strategy": "payg",
+  "round": 4,
+  "recall_popular": 0.87065,
+  "recall_uniform": 0.8254,
+  "query_dists": 372.39,
+  "cost": 5248092,
+  "cost_vs_search": 0.11678771496668637,
+  "upgraded": 7885
+ },
+ {
+  "strategy": "payg",
+  "round": 5,
+  "recall_popular": 0.87095,
+  "recall_uniform": 0.8258,
+  "query_dists": 369.6865,
+  "cost": 5560809,
+  "cost_vs_search": 0.12374672099425549,
+  "upgraded": 8389
+ },
+ {
+  "strategy": "payg",
+  "round": 6,
+  "recall_popular": 0.8647,
+  "recall_uniform": 0.826,
+  "query_dists": 374.3745,
+  "cost": 5782800,
+  "cost_vs_search": 0.12868676808816498,
+  "upgraded": 8731
+ },
+ {
+  "strategy": "payg_cut",
+  "round": 1,
+  "recall_popular": 0.84235,
+  "recall_uniform": 0.819,
+  "query_dists": 350.352,
+  "cost": 0,
+  "cost_vs_search": 0.0,
+  "upgraded": 0
+ },
+ {
+  "strategy": "payg_cut",
+  "round": 2,
+  "recall_popular": 0.865,
+  "recall_uniform": 0.8272,
+  "query_dists": 366.0685,
+  "cost": 3797549,
+  "cost_vs_search": 0.08450824989044112,
+  "upgraded": 5731
+ },
+ {
+  "strategy": "payg_cut",
+  "round": 3,
+  "recall_popular": 0.8558,
+  "recall_uniform": 0.8298,
+  "query_dists": 364.4305,
+  "cost": 4695207,
+  "cost_vs_search": 0.10448416240141953,
+  "upgraded": 7251
+ },
+ {
+  "strategy": "payg_cut",
+  "round": 4,
+  "recall_popular": 0.856,
+  "recall_uniform": 0.8294,
+  "query_dists": 366.128,
+  "cost": 5225381,
+  "cost_vs_search": 0.11628231875895823,
+  "upgraded": 8092
+ },
+ {
+  "strategy": "payg_cut",
+  "round": 5,
+  "recall_popular": 0.86315,
+  "recall_uniform": 0.8294,
+  "query_dists": 366.2685,
+  "cost": 5557821,
+  "cost_vs_search": 0.12368022793500263,
+  "upgraded": 8636
+ },
+ {
+  "strategy": "payg_cut",
+  "round": 6,
+  "recall_popular": 0.8566,
+  "recall_uniform": 0.8292,
+  "query_dists": 369.8255,
+  "cost": 5786512,
+  "cost_vs_search": 0.1287693725848004,
+  "upgraded": 8986
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 1,
+  "recall_popular": 0.85145,
+  "recall_uniform": 0.8166,
+  "query_dists": 360.4695,
+  "cost": 0,
+  "cost_vs_search": 0.0,
+  "upgraded": 0
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 2,
+  "recall_popular": 0.8617,
+  "recall_uniform": 0.8178,
+  "query_dists": 367.1,
+  "cost": 4494901,
+  "cost_vs_search": 0.10002667956115738,
+  "upgraded": 7823
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 3,
+  "recall_popular": 0.86745,
+  "recall_uniform": 0.8224,
+  "query_dists": 367.9395,
+  "cost": 8989109,
+  "cost_vs_search": 0.20003793753929527,
+  "upgraded": 15725
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 4,
+  "recall_popular": 0.86965,
+  "recall_uniform": 0.8274,
+  "query_dists": 373.458,
+  "cost": 13482839,
+  "cost_vs_search": 0.300038558408222,
+  "upgraded": 23668
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 5,
+  "recall_popular": 0.8711,
+  "recall_uniform": 0.8292,
+  "query_dists": 369.7255,
+  "cost": 16037369,
+  "cost_vs_search": 0.35688545086244144,
+  "upgraded": 28115
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 6,
+  "recall_popular": 0.8649,
+  "recall_uniform": 0.8292,
+  "query_dists": 374.5595,
+  "cost": 16037369,
+  "cost_vs_search": 0.35688545086244144,
+  "upgraded": 28115
+ }
+]

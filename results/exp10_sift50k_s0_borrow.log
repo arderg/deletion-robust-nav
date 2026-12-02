@@ -1,0 +1,12 @@
+[borrow     v 1    39s] damaged  5279 repair   2180962 recall trace 0.803 uniform 0.875 dists/q 333 ledger 0
+[borrow     v 2   101s] damaged  5801 repair   2211324 recall trace 0.897 uniform 0.894 dists/q 315 ledger 0
+[borrow     v 3   159s] damaged  5759 repair   2026989 recall trace 0.894 uniform 0.860 dists/q 303 ledger 0
+[borrow     v 4   210s] damaged  5670 repair   1990714 recall trace 0.881 uniform 0.874 dists/q 291 ledger 0
+[borrow     v 5   271s] damaged  5269 repair   1675984 recall trace 0.878 uniform 0.832 dists/q 282 ledger 0
+[borrow     v 6   308s] damaged  4826 repair   1473953 recall trace 0.878 uniform 0.833 dists/q 275 ledger 0
+[borrow     v 7   365s] damaged  5150 repair   1596879 recall trace 0.868 uniform 0.864 dists/q 272 ledger 0
+[borrow     v 8   413s] damaged  4360 repair   1269821 recall trace 0.862 uniform 0.872 dists/q 272 ledger 0
+[borrow     v 9   463s] damaged  4862 repair   1491542 recall trace 0.871 uniform 0.843 dists/q 271 ledger 0
+[borrow     v10   502s] damaged  4982 repair   1574716 recall trace 0.868 uniform 0.872 dists/q 271 ledger 0
+[borrow     v11   539s] damaged  4548 repair   1257519 recall trace 0.860 uniform 0.847 dists/q 271 ledger 0
+[borrow     v12   576s] damaged  4267 repair   1259447 recall trace 0.864 uniform 0.858 dists/q 269 ledger 0

@@ -1,0 +1,24 @@
+osu n=50000 queries=3000: top 1% of queries get 49% of the traffic
+mapper 10%: 28115 damaged items, 184 in wiped-out areas
+[search    r=1] recall popular 0.842 uniform 0.802 dists/query 306 cost 1.00x search upgraded 0
+[borrow_add r=1] recall popular 0.852 uniform 0.830 dists/query 364 cost 0.34x search upgraded 0
+[search_add r=1] recall popular 0.865 uniform 0.830 dists/query 367 cost 1.03x search upgraded 0
+[payg      r=1] recall popular 0.851 uniform 0.817 dists/query 360 cost 0.00x search upgraded 0
+[payg      r=2] recall popular 0.868 uniform 0.826 dists/query 372 cost 0.09x search upgraded 5658
+[payg      r=3] recall popular 0.869 uniform 0.825 dists/query 371 cost 0.11x search upgraded 7130
+[payg      r=4] recall popular 0.871 uniform 0.825 dists/query 372 cost 0.12x search upgraded 7885
+[payg      r=5] recall popular 0.871 uniform 0.826 dists/query 370 cost 0.12x search upgraded 8389
+[payg      r=6] recall popular 0.865 uniform 0.826 dists/query 374 cost 0.13x search upgraded 8731
+[payg_cut  r=1] recall popular 0.842 uniform 0.819 dists/query 350 cost 0.00x search upgraded 0
+[payg_cut  r=2] recall popular 0.865 uniform 0.827 dists/query 366 cost 0.08x search upgraded 5731
+[payg_cut  r=3] recall popular 0.856 uniform 0.830 dists/query 364 cost 0.10x search upgraded 7251
+[payg_cut  r=4] recall popular 0.856 uniform 0.829 dists/query 366 cost 0.12x search upgraded 8092
+[payg_cut  r=5] recall popular 0.863 uniform 0.829 dists/query 366 cost 0.12x search upgraded 8636
+[payg_cut  r=6] recall popular 0.857 uniform 0.829 dists/query 370 cost 0.13x search upgraded 8986
+[payg_rand r=1] recall popular 0.851 uniform 0.817 dists/query 360 cost 0.00x search upgraded 0
+[payg_rand r=2] recall popular 0.862 uniform 0.818 dists/query 367 cost 0.10x search upgraded 7823
+[payg_rand r=3] recall popular 0.867 uniform 0.822 dists/query 368 cost 0.20x search upgraded 15725
+[payg_rand r=4] recall popular 0.870 uniform 0.827 dists/query 373 cost 0.30x search upgraded 23668
+[payg_rand r=5] recall popular 0.871 uniform 0.829 dists/query 370 cost 0.36x search upgraded 28115
+[payg_rand r=6] recall popular 0.865 uniform 0.829 dists/query 375 cost 0.36x search upgraded 28115
+elapsed 333.66 s

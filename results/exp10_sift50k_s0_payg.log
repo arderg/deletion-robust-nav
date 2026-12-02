@@ -1,0 +1,12 @@
+[payg       v 1    37s] damaged  5279 repair         0 recall trace 0.803 uniform 0.868 dists/q 333 ledger 5279
+[payg       v 2   100s] damaged  6057 repair    942624 recall trace 0.885 uniform 0.888 dists/q 350 ledger 8478
+[payg       v 3   158s] damaged  6234 repair    925428 recall trace 0.891 uniform 0.876 dists/q 349 ledger 11170
+[payg       v 4   208s] damaged  6352 repair    919522 recall trace 0.899 uniform 0.882 dists/q 349 ledger 13347
+[payg       v 5   269s] damaged  5997 repair    857160 recall trace 0.897 uniform 0.863 dists/q 344 ledger 15044
+[payg       v 6   305s] damaged  5463 repair    748443 recall trace 0.899 uniform 0.886 dists/q 343 ledger 16154
+[payg       v 7   365s] damaged  5974 repair    818414 recall trace 0.896 uniform 0.888 dists/q 343 ledger 17458
+[payg       v 8   418s] damaged  5012 repair    693079 recall trace 0.883 uniform 0.885 dists/q 346 ledger 18193
+[payg       v 9   473s] damaged  5591 repair    748840 recall trace 0.895 uniform 0.877 dists/q 343 ledger 19034
+[payg       v10   517s] damaged  5862 repair    797624 recall trace 0.884 uniform 0.881 dists/q 340 ledger 19794
+[payg       v11   559s] damaged  5174 repair    692858 recall trace 0.895 uniform 0.874 dists/q 340 ledger 20295
+[payg       v12   601s] damaged  5030 repair    679252 recall trace 0.888 uniform 0.893 dists/q 338 ledger 20659

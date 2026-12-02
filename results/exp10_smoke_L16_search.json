@@ -1,0 +1,38 @@
+[
+ {
+  "vacuum": 1,
+  "damaged": 751,
+  "repair_vacuum": 746826,
+  "repair": 746826,
+  "insert": 88667,
+  "recall_trace": 0.9863333333333333,
+  "recall_uniform": 0.9756666666666667,
+  "query_dists": 187.93741677762983,
+  "ledger": 0,
+  "live": 2929
+ },
+ {
+  "vacuum": 2,
+  "damaged": 782,
+  "repair_vacuum": 787788,
+  "repair": 1534614,
+  "insert": 185239,
+  "recall_trace": 0.9874643874643875,
+  "recall_uniform": 0.968,
+  "query_dists": 179.81957882754696,
+  "ledger": 0,
+  "live": 2928
+ },
+ {
+  "vacuum": 3,
+  "damaged": 596,
+  "repair_vacuum": 580911,
+  "repair": 2115525,
+  "insert": 260406,
+  "recall_trace": 0.9795081967213115,
+  "recall_uniform": 0.9483333333333334,
+  "query_dists": 162.2972972972973,
+  "ledger": 0,
+  "live": 2913
+ }
+]

@@ -1,0 +1,152 @@
+[
+ {
+  "strategy": "search",
+  "round": 1,
+  "recall_popular": 0.8347,
+  "recall_uniform": 0.7946,
+  "query_dists": 325.1545,
+  "cost": 38926792,
+  "cost_vs_search": 1.0,
+  "upgraded": 0
+ },
+ {
+  "strategy": "cut",
+  "round": 1,
+  "recall_popular": 0.8438,
+  "recall_uniform": 0.8028,
+  "query_dists": 360.4315,
+  "cost": 0,
+  "cost_vs_search": 0.0,
+  "upgraded": 0
+ },
+ {
+  "strategy": "borrow_add",
+  "round": 1,
+  "recall_popular": 0.85875,
+  "recall_uniform": 0.815,
+  "query_dists": 367.7795,
+  "cost": 12561643,
+  "cost_vs_search": 0.32269915794756476,
+  "upgraded": 0
+ },
+ {
+  "strategy": "payg",
+  "round": 1,
+  "recall_popular": 0.85225,
+  "recall_uniform": 0.815,
+  "query_dists": 370.402,
+  "cost": 0,
+  "cost_vs_search": 0.0,
+  "upgraded": 0
+ },
+ {
+  "strategy": "payg",
+  "round": 2,
+  "recall_popular": 0.85805,
+  "recall_uniform": 0.8272,
+  "query_dists": 377.878,
+  "cost": 3204081,
+  "cost_vs_search": 0.08231043030722901,
+  "upgraded": 4674
+ },
+ {
+  "strategy": "payg",
+  "round": 3,
+  "recall_popular": 0.8627,
+  "recall_uniform": 0.8292,
+  "query_dists": 376.5905,
+  "cost": 3854131,
+  "cost_vs_search": 0.0990097257436472,
+  "upgraded": 5723
+ },
+ {
+  "strategy": "payg",
+  "round": 4,
+  "recall_popular": 0.8623,
+  "recall_uniform": 0.8298,
+  "query_dists": 378.549,
+  "cost": 4226344,
+  "cost_vs_search": 0.10857159768007597,
+  "upgraded": 6343
+ },
+ {
+  "strategy": "payg",
+  "round": 5,
+  "recall_popular": 0.8634,
+  "recall_uniform": 0.8302,
+  "query_dists": 379.8265,
+  "cost": 4464940,
+  "cost_vs_search": 0.11470094941293904,
+  "upgraded": 6720
+ },
+ {
+  "strategy": "payg",
+  "round": 6,
+  "recall_popular": 0.86145,
+  "recall_uniform": 0.8302,
+  "query_dists": 382.7945,
+  "cost": 4663350,
+  "cost_vs_search": 0.11979795303964426,
+  "upgraded": 7027
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 1,
+  "recall_popular": 0.85225,
+  "recall_uniform": 0.815,
+  "query_dists": 370.402,
+  "cost": 0,
+  "cost_vs_search": 0.0,
+  "upgraded": 0
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 2,
+  "recall_popular": 0.86,
+  "recall_uniform": 0.8254,
+  "query_dists": 374.626,
+  "cost": 3893939,
+  "cost_vs_search": 0.10003236331419245,
+  "upgraded": 6742
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 3,
+  "recall_popular": 0.8573,
+  "recall_uniform": 0.8332,
+  "query_dists": 374.869,
+  "cost": 7787143,
+  "cost_vs_search": 0.20004584503136041,
+  "upgraded": 13572
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 4,
+  "recall_popular": 0.85995,
+  "recall_uniform": 0.8336,
+  "query_dists": 377.23,
+  "cost": 11680254,
+  "cost_vs_search": 0.30005693764849667,
+  "upgraded": 20428
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 5,
+  "recall_popular": 0.86345,
+  "recall_uniform": 0.8344,
+  "query_dists": 379.9335,
+  "cost": 13716176,
+  "cost_vs_search": 0.3523582421073897,
+  "upgraded": 23988
+ },
+ {
+  "strategy": "payg_rand",
+  "round": 6,
+  "recall_popular": 0.86135,
+  "recall_uniform": 0.8344,
+  "query_dists": 382.9185,
+  "cost": 13716176,
+  "cost_vs_search": 0.3523582421073897,
+  "upgraded": 23988
+ }
+]
