@@ -1,0 +1,64 @@
+--- hnswvacuum.c.pre_blockorder	2026-12-17 20:59:58.630601078 +0000
++++ hnswvacuum.c	2026-12-17 20:59:58.694607182 +0000
+@@ -944,6 +944,17 @@
+ 	return x->offno < y->offno ? -1 : (x->offno > y->offno ? 1 : 0);
+ }
+ 
++static int
++DrnavItemBlkCmp(const void *a, const void *b)
++{
++	const DrnavItem *x = a;
++	const DrnavItem *y = b;
++
++	if (x->blkno != y->blkno)
++		return x->blkno < y->blkno ? -1 : 1;
++	return x->offno < y->offno ? -1 : (x->offno > y->offno ? 1 : 0);
++}
++
+ /*
+  * drnav: load one element (with its vector) for repair; NULL if gone
+  */
+@@ -1063,6 +1074,14 @@
+ 
+ 	qsort(items, n, sizeof(DrnavItem), DrnavItemCmp);
+ 	budget = (int) (((long) nnew * hnsw_drnav_payg + 99) / 100);
++	if (hnsw_drnav_payg_blockorder)
++	{
++		int			k = Min(budget, n);
++
++		/* same chosen set, visited in page order: repairs first, then cuts */
++		qsort(items, k, sizeof(DrnavItem), DrnavItemBlkCmp);
++		qsort(items + k, n - k, sizeof(DrnavItem), DrnavItemBlkCmp);
++	}
+ 
+ 	for (int i = 0; i < n; i++)
+ 	{
+--- hnsw.c.pre_blockorder	2026-12-17 20:59:58.634601460 +0000
++++ hnsw.c	2026-12-17 20:59:58.690606800 +0000
+@@ -42,6 +42,7 @@
+ int			hnsw_drnav_payg = 0;
+ bool		hnsw_drnav_addonly = false;
+ bool		hnsw_drnav_payg_random = false;
++bool		hnsw_drnav_payg_blockorder = false;
+ int			hnsw_drnav_payg_decay = 0;
+ bool		drnav_in_vacuum = false;
+ 
+@@ -240,6 +241,8 @@
+ 							 NULL, &hnsw_drnav_addonly, false, PGC_USERSET, 0, NULL, NULL, NULL);
+ 	DefineCustomBoolVariable("hnsw.drnav_payg_random", "Pay-as-you-go picks damaged/ledger elements in random order instead of by notes (matched-budget control)",
+ 							 NULL, &hnsw_drnav_payg_random, false, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomBoolVariable("hnsw.drnav_payg_blockorder", "Pay-as-you-go processes the chosen repairs and the cuts each in index block order",
++							 NULL, &hnsw_drnav_payg_blockorder, false, PGC_USERSET, 0, NULL, NULL, NULL);
+ 	DefineCustomIntVariable("hnsw.drnav_payg_decay", "After a pay-as-you-go VACUUM: 0 = clear notes, 1 = halve, 2 = keep",
+ 							NULL, &hnsw_drnav_payg_decay, 0, 0, 2, PGC_USERSET, 0, NULL, NULL, NULL);
+ 	DefineCustomEnumVariable("hnsw.iterative_scan", "Sets the mode for iterative scans",
+--- hnsw.h.pre_blockorder	2026-12-17 20:59:58.634601460 +0000
++++ hnsw.h	2026-12-17 20:59:58.690606800 +0000
+@@ -158,6 +158,7 @@
+ extern int	hnsw_drnav_payg;
+ extern bool hnsw_drnav_addonly;
+ extern bool hnsw_drnav_payg_random;
++extern bool hnsw_drnav_payg_blockorder;
+ extern int	hnsw_drnav_payg_decay;
+ extern bool drnav_in_vacuum;
+ void		DrnavNote(Relation index, BlockNumber blkno, OffsetNumber offno);

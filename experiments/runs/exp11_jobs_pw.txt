@@ -1,0 +1,4 @@
+osu50k_s0 payg25 _vv --vacuum-verbose
+osu50k_s0 payg25_rand _vv --vacuum-verbose
+osu50k_s0 payg25 _pw --prewarm
+osu50k_s0 payg25_rand _pw --prewarm

@@ -32,7 +32,7 @@ from drnav.workload import Trace
 
 GUCS0 = dict(drnav_repair=1, drnav_repair_min=1, drnav_repair_ef=0, drnav_backlinks=1, drnav_expand=1,
              drnav_min_pool=0, drnav_min_live=0, drnav_payg=0, drnav_addonly="off", drnav_payg_random="off",
-             drnav_payg_decay=0)
+             drnav_payg_decay=0, drnav_payg_blockorder="off")
 FRESH = dict(drnav_repair=5, drnav_backlinks=0, drnav_expand=0)
 
 
@@ -51,14 +51,16 @@ def strategy_gucs(name):
     elif name == "greator":
         g.update(drnav_repair=7, drnav_repair_min=2, drnav_backlinks=0, drnav_expand=0)
     elif name.startswith("payg"):
-        m = re.fullmatch(r"payg(\d+)((?:_rand|_noadd|_stock|_bl)*)", name)
+        m = re.fullmatch(r"payg(\d+)((?:_rand|_noadd|_stock|_blk|_bl)*)", name)
         assert m, name
         g.update(FRESH, drnav_expand=1, drnav_min_live=50, drnav_payg=int(m.group(1)), drnav_addonly="on")
         if "_rand" in m.group(2):
             g.update(drnav_payg_random="on")
         if "_noadd" in m.group(2):
             g.update(drnav_addonly="off")
-        if "_bl" in m.group(2):
+        if "_blk" in m.group(2):
+            g.update(drnav_payg_blockorder="on")
+        if re.search(r"_bl(?!k)", m.group(2)):
             g.update(drnav_backlinks=1)
         if "_stock" in m.group(2):
             g.update(drnav_repair=1, drnav_backlinks=1)
@@ -85,6 +87,8 @@ def main():
     ap.add_argument("--table", default="", help="default: one table per run, so runs can go in parallel")
     ap.add_argument("--tag", default="")
     ap.add_argument("--limit-events", type=int, default=0)
+    ap.add_argument("--prewarm", action="store_true", help="load the index into shared buffers before each VACUUM (untimed)")
+    ap.add_argument("--vacuum-verbose", action="store_true", help="VACUUM (VERBOSE); keep its buffer and WAL usage lines")
     args = ap.parse_args()
 
     tr = Trace.load(args.trace)
@@ -180,12 +184,15 @@ def main():
             infos.clear()
             vac_s = 0.0
             if args.strategy != "tomb":
+                if args.prewarm:
+                    cur.execute(f"SELECT pg_prewarm('{T}_hnsw')")
                 t1 = time.perf_counter()
-                cur.execute(f"VACUUM {T}")
+                cur.execute(f"VACUUM (VERBOSE) {T}" if args.vacuum_verbose else f"VACUUM {T}")
                 vac_s = time.perf_counter() - t1
             cur.execute(f"SELECT pg_relation_size('{T}_hnsw'), pg_relation_size('{T}')")
             isz, tsz = cur.fetchone()
             drn = [m for m in infos if m.startswith("drnav")]
+            drn += [ln.strip() for m in infos for ln in m.splitlines() if "buffer usage" in ln or "WAL usage" in ln]
             row = {"vacuum": n_vac, "vacuum_s": vac_s, "recall_trace": hit / max(1, 10 * scored),
                    "ms_per_query": 1000 * float(np.mean(lat)) if lat else None,
                    "ms_p95": 1000 * float(np.percentile(lat, 95)) if lat else None,

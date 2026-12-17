@@ -1,0 +1,4 @@
+25707 damaged nodes over 4 VACUUMs; noted 86%
+top-25% by notes: dead nbrs 1.49  pool 19.0
+random 25%      : dead nbrs 1.52  pool 18.8
+spearman(notes, pool) = -0.00
