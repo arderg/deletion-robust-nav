@@ -1,0 +1,133 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{graphicx,booktabs,amsmath,microtype,xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\setlength{\parskip}{1pt}
+\newcommand{\payg}{\textsc{payg}}
+
+\title{\vspace{-1.5em}Pay-As-You-Go Repair of pgvector's HNSW Index After Deletes}
+\author{Alexandru Ardelean \quad CS50600 final report}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+%==========================================================================
+\begin{abstract}
+\vspace{-0.4em}
+Deleting rows from a PostgreSQL table with a pgvector HNSW index leaves holes in the graph,
+and VACUUM repairs every damaged node with a fresh graph search. This repair dominates
+maintenance: on our traces it costs %%STOCKX%% times all insert work, and a user report
+describes a 10-hour VACUUM on a 20M-row table. We ask which repairs searches actually need.
+We find that (i) most damaged nodes are never visited before the next VACUUM, (ii) stock
+repair even shrinks node degree, and (iii) cheap local rules match its recall at equal search
+work. We build \emph{pay-as-you-go repair} inside pgvector: searches leave read-only notes
+in shared memory, VACUUM cuts dead links for free and spends a fixed budget on the most-noted
+damaged nodes while their deleted neighbours' links are still readable, and the rest wait on a
+ledger stored in the index. In real PostgreSQL trace replays it cuts VACUUM time by
+%%PGX%% at the same recall, and in simulation it beats a matched-budget random control
+under heavy, concentrated deletes.
+\end{abstract}
+
+%==========================================================================
+\section{Problem and motivation}
+Many applications keep embeddings next to their relational data with pgvector, PostgreSQL's
+vector extension, and search them with an HNSW graph index~\cite{hnsw}. HNSW stores, for each
+vector, links to up to $2m{=}32$ nearby vectors on the bottom layer; a search greedily walks
+these links. PostgreSQL never deletes in place: a \texttt{DELETE} only marks the row dead, and
+VACUUM later removes it. For HNSW, pgvector's VACUUM (i)~strips the dead heap pointers,
+(ii)~\emph{repairs} every live node that links to a deleted node by running a new
+insertion-style search for it (ef$=$64), re-selecting its neighbours and updating
+back-links, and (iii)~marks the deleted nodes reusable.
+
+\textbf{Who suffers.} Anyone whose vectors churn: product catalogues, document stores behind
+retrieval-augmented generation that re-embed edited documents (an update is a delete plus an
+insert), GDPR erasure, and multi-tenant services removing a customer's data. A reported case
+(pgvector issue \#450~\cite{pgv450}): after deleting part of a 20M-row table, VACUUM ran
+10~hours on the 31\,GB HNSW index before being cancelled, while dropping and rebuilding
+the index took about 20 minutes with 35\,GB of \texttt{maintenance\_work\_mem}. pgvector's
+own README now advises \emph{reindexing before vacuuming} --- i.e.\ rebuilding the entire
+index, which needs a second copy of it and a large memory budget. Autovacuum, meanwhile,
+competes with the foreground workload for I/O and CPU while it runs.
+
+\textbf{Problem.} After a batch of deletes, decide \emph{which} damaged nodes to re-wire and
+\emph{how}, so that search quality stays at the level of full repair, at a small fraction of
+its cost, within PostgreSQL's rules.
+
+\textbf{Why it is hard.}
+(1)~\emph{Which damage matters is unknown at VACUUM time}: it depends on future queries.
+(2)~\emph{PostgreSQL's rules}: searches must stay pure reads --- a search that rewires the graph
+must take exclusive page locks and write WAL, and cannot run at all on a read-only hot standby;
+only VACUUM may write, and anything kept between VACUUMs must survive crashes.
+(3)~\emph{Quality is not monotone in effort}: pgvector's neighbour selection keeps fewer links
+when re-run on a damaged node, so a ``better'' repair can lower degree and recall, while
+keeping more links raises recall \emph{and} per-query work; rules must be compared at equal
+search work. (4)~\emph{Recall is concave in repair budget}, so a fair control must be run at
+exactly the same budget, not interpolated~\cite{mandarapu}.
+
+%==========================================================================
+\section{Prior work and baselines}
+\textbf{Batch repair rules.} FreshDiskANN~\cite{freshdiskann} repairs each damaged node from
+the deleted neighbours' own links (``borrow'') with pruning, no search. Greator~\cite{greator}
+adds a light one-link fill when a node lost fewer than two links. SVFusion~\cite{svfusion}
+repairs only nodes that lost over half their neighbours. MERIT~\cite{merit} uses a bounded
+search plus MST repair; SPatch~\cite{spatch} uses star-mesh patching. All of these decide from
+\emph{damage}; none uses \emph{traffic}, and all repair every damaged node they select at batch time.
+\textbf{Traffic-driven repair.} CleANN~\cite{cleann} repairs a node when a search or insert
+passes it while it has tombstoned neighbours --- the closest idea to ours, but its reads write
+the graph. \textbf{Readers leaving hints.} PostgreSQL's B-tree marks dead index tuples during
+scans (\texttt{LP\_DEAD}) for later cleanup; we borrow this spirit for HNSW.
+\textbf{Not repairing.} Tombstones only~\cite{ghost} keep deleted data reachable and cost search
+work; segment systems (Lucene, Milvus, Qdrant) rebuild or merge whole segments instead, a
+different design.
+
+\textbf{What is new here, to our knowledge:} traffic-ranked, \emph{budgeted} repair inside
+VACUUM with read-only notes, a free cut for the rest, a ledger carried in the index, and an
+evaluation on realistic delete/insert/search traces in real PostgreSQL.
+
+%==========================================================================
+\section{Pay-as-you-go repair}
+\textbf{Notes.} During a search (or insert), every bottom-layer node whose neighbour list is
+expanded gets one atomic increment in a shared-memory counter array ($2^{22}$ hashed slots,
+16\,MB; collisions only over-count). Nothing in the index changes, no WAL is written and no
+lock is taken; losing the counters in a crash only loses one round of ordering.
+
+\textbf{Budgeted VACUUM.} Pass~1 scans the index (as stock VACUUM already does) and lists
+the newly damaged nodes and the ledger with their note counts. Pass~2 repairs the most-noted
+$P\%$ (of the newly damaged count): newly damaged nodes use the borrow rule (FreshDiskANN's
+pool of the deleted neighbours' links plus selection) \emph{while those links are still
+readable} --- pgvector only marks deleted nodes reusable after the repair pass --- and fall back
+to a search where fewer than half the deleted neighbours' links survive (a wiped-out area).
+Repairs are \emph{add-only}: surviving links are kept and only free slots are filled. The rest
+of the new damage is \emph{cut} (dead links dropped and slots compacted) and flagged in the
+element tuple's spare 16 bits: the ledger, which is WAL-logged with the index and so survives
+crashes. Ledger nodes compete for the budget at later VACUUMs (with a 2-hop or search repair).
+Counters are then cleared.
+The patch adds about 450 lines of C to pgvector~0.8.7 and five settings
+(\texttt{hnsw.drnav\_notes}, \texttt{\_payg}, \texttt{\_addonly}, \texttt{\_payg\_random},
+\texttt{\_payg\_decay}).
+
+%==========================================================================
+\section{Evaluation}
+%%RESULTS%%
+
+%==========================================================================
+\section{Limitations and conclusion}
+%%CONCLUSION%%
+
+\begin{thebibliography}{99}\small\setlength{\itemsep}{0pt}
+\bibitem{hnsw} Y.~Malkov, D.~Yashunin. Efficient and robust approximate nearest neighbor search using HNSW graphs. TPAMI 2020.
+\bibitem{freshdiskann} A.~Singh, S.~J.~Subramanya, R.~Krishnaswamy et al. FreshDiskANN: a fast and accurate graph-based ANN index for streaming similarity search. arXiv:2105.09613, 2021.
+\bibitem{greator} S.~Yu, S.~Lin, S.~Gong et al. A topology-aware localized update strategy for graph-based ANN index (Greator). arXiv:2503.00402, 2025.
+\bibitem{cleann} Z.~Zhang, Y.~Wei, J.~Engels et al. CleANN: efficient full dynamism in graph-based approximate nearest neighbor search. arXiv:2507.19802, 2025.
+\bibitem{svfusion} Y.~Peng, D.~Yang, Z.~Xie et al. SVFusion: a CPU-GPU co-processing architecture for large-scale real-time vector search. PVLDB 19, 2026.
+\bibitem{merit} Z.~Wu, J.~Jin, P.~Cheng et al. MERIT: efficient in-place deletion for dynamic graph-based ANN indexes. arXiv:2607.29173, 2026.
+\bibitem{spatch} N.~Mishra, Y.~Naamad, T.~Wagner et al. Graph-based nearest neighbors with dynamic updates via random walks. ICLR 2026.
+\bibitem{mandarapu} M.~Mandarapu, S.~Kunkunuru. When to repair a graph ANN index: a matched-budget negative result, and the interpolated-baseline trap that hid it. arXiv:2607.00728, 2026.
+\bibitem{ghost} C.~Chakraborttii et al. Ghost vectors: soft-deleted embeddings remain reconstructible in HNSW vector databases. arXiv:2606.18497, 2026.
+\bibitem{pgv450} pgvector issue \#450, ``Vacuums extremely slow for HNSW indices?'', Jan.~2024; pgvector README, ``Vacuuming''.
+\end{thebibliography}
+\end{document}

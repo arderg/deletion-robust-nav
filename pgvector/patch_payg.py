@@ -32,7 +32,7 @@ sub(H, "extern int\thnsw_drnav_repair;",
     "extern bool hnsw_drnav_addonly;\nextern bool hnsw_drnav_payg_random;\nextern int\thnsw_drnav_payg_decay;\nextern bool drnav_in_vacuum;\n"
     "void\t\tDrnavNote(Relation index, BlockNumber blkno, OffsetNumber offno);\n"
     "uint32\t\tDrnavCount(Relation index, BlockNumber blkno, OffsetNumber offno);\n"
-    "void\t\tDrnavDecayNotes(int mode);\nbool\t\tDrnavNotesReady(void);\n"
+    "void\t\tDrnavDecayNotes(int mode);\nuint32\t\tDrnavTakeNote(Relation index, BlockNumber blkno, OffsetNumber offno, int mode);\nbool\t\tDrnavNotesReady(void);\n"
     "#define DRNAV_LEDGER_FLAG 0x4C47")
 
 # ---------------------------------------------------------------- GUCs + shared memory (hnsw.c)
@@ -107,7 +107,25 @@ DrnavCount(Relation index, BlockNumber blkno, OffsetNumber offno)
 	return pg_atomic_read_u32(&drnav_counts[DrnavSlot(index, blkno, offno)]);
 }
 
-/* 0 = clear, 1 = halve */
+/* read one element's notes and clear (mode 0), halve (1) or keep (2) them */
+uint32
+DrnavTakeNote(Relation index, BlockNumber blkno, OffsetNumber offno, int mode)
+{
+	pg_atomic_uint32 *c;
+	uint32		v;
+
+	if (drnav_counts == NULL)
+		return 0;
+	c = &drnav_counts[DrnavSlot(index, blkno, offno)];
+	if (mode == 2)
+		return pg_atomic_read_u32(c);
+	v = pg_atomic_exchange_u32(c, 0);
+	if (mode == 1 && v > 1)
+		pg_atomic_fetch_add_u32(c, v / 2);
+	return v;
+}
+
+/* 0 = clear, 1 = halve (all indexes: not used by VACUUM) */
 void
 DrnavDecayNotes(int mode)
 {
@@ -311,8 +329,10 @@ DrnavPaygRepairGraph(HnswVacuumState * vacuumstate)
 		OffsetNumber maxoffno;
 		List	   *elements = NIL;
 		List	   *flags = NIL;
+		List	   *counts = NIL;
 		ListCell   *lc2,
-				   *lc3;
+				   *lc3,
+				   *lc4;
 		MemoryContext oldCtx;
 
 		vacuum_delay_point();
@@ -327,17 +347,24 @@ DrnavPaygRepairGraph(HnswVacuumState * vacuumstate)
 			HnswElementTuple etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, offno));
 			HnswElement element;
 
-			if (!HnswIsElementTuple(etup) || etup->deleted || !ItemPointerIsValid(&etup->heaptids[0]))
+			uint32		cnt;
+
+			if (!HnswIsElementTuple(etup))
+				continue;
+			/* every element's notes are taken (cleared) here, this index's only */
+			cnt = DrnavTakeNote(index, blkno, offno, hnsw_drnav_payg_decay);
+			if (etup->deleted || !ItemPointerIsValid(&etup->heaptids[0]))
 				continue;
 			element = HnswInitElementFromBlock(blkno, offno);
 			HnswLoadElementFromTuple(element, etup, false, false);
 			elements = lappend(elements, element);
 			flags = lappend_int(flags, etup->unused == DRNAV_LEDGER_FLAG);
+			counts = lappend_int(counts, (int) Min(cnt, (uint32) PG_INT32_MAX));
 		}
 		blkno = HnswPageGetOpaque(page)->nextblkno;
 		UnlockReleaseBuffer(buf);
 
-		forboth(lc2, elements, lc3, flags)
+		forthree(lc2, elements, lc3, flags, lc4, counts)
 		{
 			HnswElement element = (HnswElement) lfirst(lc2);
 			bool		led = lfirst_int(lc3);
@@ -356,7 +383,7 @@ DrnavPaygRepairGraph(HnswVacuumState * vacuumstate)
 			items[n].offno = element->offno;
 			items[n].isnew = isnew;
 			items[n].ledger = led;
-			items[n].count = hnsw_drnav_payg_random ? (uint32) random() : DrnavCount(index, element->blkno, element->offno);
+			items[n].count = hnsw_drnav_payg_random ? (uint32) random() : (uint32) lfirst_int(lc4);
 			if (items[n].count > 0)
 				noted++;
 			nnew += isnew;
@@ -433,8 +460,6 @@ DrnavPaygRepairGraph(HnswVacuumState * vacuumstate)
 		MemoryContextReset(vacuumstate->tmpCtx);
 	}
 
-	if (hnsw_drnav_payg_decay < 2)
-		DrnavDecayNotes(hnsw_drnav_payg_decay);
 	elog(INFO, "drnav payg: new %d ledger %d noted %ld budget %d upgraded %d (new %d) cut %d (payg %d, policy %d, addonly %d, notes %s)",
 		 nnew, nled, noted, budget, upgraded, upnew, cut, hnsw_drnav_payg, hnsw_drnav_repair, hnsw_drnav_addonly,
 		 DrnavNotesReady() ? "shared" : "unavailable");

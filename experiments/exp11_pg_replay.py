@@ -44,18 +44,22 @@ def strategy_gucs(name):
         g.update(drnav_repair=0)
     elif name == "fresh":
         g.update(FRESH)
+    elif name == "local":
+        g.update(drnav_repair=5, drnav_backlinks=1, drnav_expand=1)
     elif name == "fresh_add":
         g.update(FRESH, drnav_addonly="on")
     elif name == "greator":
         g.update(drnav_repair=7, drnav_repair_min=2, drnav_backlinks=0, drnav_expand=0)
     elif name.startswith("payg"):
-        m = re.fullmatch(r"payg(\d+)((?:_rand|_noadd|_stock)*)", name)
+        m = re.fullmatch(r"payg(\d+)((?:_rand|_noadd|_stock|_bl)*)", name)
         assert m, name
         g.update(FRESH, drnav_expand=1, drnav_min_live=50, drnav_payg=int(m.group(1)), drnav_addonly="on")
         if "_rand" in m.group(2):
             g.update(drnav_payg_random="on")
         if "_noadd" in m.group(2):
             g.update(drnav_addonly="off")
+        if "_bl" in m.group(2):
+            g.update(drnav_backlinks=1)
         if "_stock" in m.group(2):
             g.update(drnav_repair=1, drnav_backlinks=1)
     else:
@@ -78,7 +82,7 @@ def main():
     ap.add_argument("--host", default="/home/drnavpg/run")
     ap.add_argument("--port", type=int, default=5440)
     ap.add_argument("--dbname", default="drnav")
-    ap.add_argument("--table", default="items")
+    ap.add_argument("--table", default="", help="default: one table per run, so runs can go in parallel")
     ap.add_argument("--tag", default="")
     ap.add_argument("--limit-events", type=int, default=0)
     args = ap.parse_args()
@@ -91,7 +95,7 @@ def main():
     notes = args.strategy.startswith("payg") if args.notes == "auto" else args.notes == "on"
     base = os.path.splitext(os.path.basename(args.trace))[0].replace("trace_", "")
     out = f"exp11_{base}_ef{args.ef}_{args.strategy}{args.tag}.json"
-    T = args.table
+    T = args.table or re.sub(r"\W", "_", f"t_{base}_{args.strategy}{args.tag}")[:60]
 
     conn = psycopg.connect(host=args.host, port=args.port, user="drnavpg", dbname=args.dbname, autocommit=True)
     infos = []
