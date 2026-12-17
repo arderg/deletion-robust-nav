@@ -39,6 +39,8 @@ class Config:
     drift_noise: float = 0.5        # insert-order noise of the synthetic drift, in projection stds
     vacuum_scale: float = 0.02      # PG's default is 0.2; big busy tables are tuned to 0.01-0.05
     vacuum_threshold: int = 50
+    takedowns: tuple = ()           # (event share, index share): delete a dense region of that share
+                                    # of the live index at that point (a category/tenant takedown)
     seed: int = 0
 
 
@@ -145,7 +147,15 @@ def generate(X, cfg=Config(), labels=None, order=None, weights=None):
         args.extend(int(v) for v in a)
         ptr.append(len(args))
 
-    for _ in range(cfg.n_events):
+    takedowns = sorted((int(f * cfg.n_events), sh) for f, sh in cfg.takedowns)
+    for ev in range(cfg.n_events):
+        while takedowns and takedowns[0][0] == ev:
+            sh = takedowns.pop(0)[1]
+            c = pick_live(False)
+            L = np.flatnonzero(alive[:top])
+            ids = L[np.argsort(((V[L] - V[c]) ** 2).sum(1))[:int(sh * live)]].tolist()
+            remove(ids)
+            emit("group_delete", ids)
         op = names[rng.choice(len(names), p=prob / prob.sum())]
         if op == "insert" and not queue:
             op = "search"

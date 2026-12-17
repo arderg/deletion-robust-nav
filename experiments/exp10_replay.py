@@ -14,6 +14,16 @@ that overflows. Strategies at each VACUUM:
               repair cost `search` paid at that VACUUM on the most-noted items (borrow_add, or
               search_add where less than half of the deleted neighbours' links survive)
   payg_rand   payg upgrading random ledger items
+  payg_hot    pgvector-shaped payg: searches and inserts note EVERY node they expand (a shared
+              counter sketch); at VACUUM the damaged items and the old ledger are ranked by those
+              notes; within the budget, newly damaged items get borrow_add while their deleted
+              neighbours' links are still readable, old ledger items get search_add; the rest of
+              the new damage is cut and joins the ledger (no candidates stored)
+  payg_hot_rand  payg_hot with a random order (matched-budget control)
+  cleann      CleANN-style: a search or insert that expands a live node with not-yet-vacuumed
+              deleted neighbours repairs it on the spot (borrow); VACUUM cuts what is left.
+              Repairs inside reads are counted as writes in the read path
+  tomb        never repair or remove: deleted items stay routable tombstones
 Run `search` first: payg reads its per-VACUUM costs. Cost = distance computations, split into
 repair, insert and query work. Pass: payg matches borrow_add's recall over the trace at a
 clear fraction of its repair cost, and beats payg_rand.
@@ -32,7 +42,8 @@ from drnav.simulate import beam_search
 from drnav.workload import Trace, nn_scale
 
 R, EF = 32, 64
-STRATEGIES = ["search", "cut", "borrow", "borrow_add", "greator", "payg", "payg_rand"]
+STRATEGIES = ["search", "cut", "borrow", "borrow_add", "greator", "payg", "payg_rand", "payg_hot",
+              "payg_hot_rand", "cleann", "tomb"]
 
 
 def prune(X, u, cands):
@@ -60,14 +71,36 @@ class Index:
         self.notes = Counter()
         self.rng = np.random.default_rng(seed)
         self.n_vacuum = 0
+        self.tomb = np.zeros(N, bool)    # cleann: deleted but still in the graph
+        self.read_writes = 0             # cleann: repairs done inside searches / inserts
+        self.hot = strategy.startswith("payg_hot")
+
+    def wants_trace(self):
+        return self.hot or self.s == "cleann" or bool(self.ledger)
 
     def note(self, trace):
-        if self.ledger:
+        if self.hot:
+            self.notes.update(trace)
+        elif self.s == "cleann":
+            for u in trace:
+                if self.vis[u] and self.tomb[self.adj[u]].any():
+                    self.clean(u)
+        elif self.ledger:
             self.notes.update(u for u in trace if u in self.ledger)
 
-    def search(self, q, k=10, note=True):
-        trace = [] if note and self.ledger else None
-        ids, nd = beam_search(self.X, self.adj, q, self.entry, k, self.L, self.vis, self.graph, trace)
+    def clean(self, u):
+        dead = self.adj[u][self.tomb[self.adj[u]]]
+        cands = [v for p in dead for v in self.adj[p].tolist() if self.vis[v] and v != u]
+        self.adj[u] = self.adj[u][~self.tomb[self.adj[u]]]
+        before = self.cost["repair"]
+        self.relink(u, cands, False)
+        self.cost["read_repair"] += self.cost["repair"] - before
+        self.cost["repair"] = before
+        self.read_writes += 1
+
+    def search(self, q, k=10, note=True, L=None):
+        trace = [] if note and self.wants_trace() else None
+        ids, nd = beam_search(self.X, self.adj, q, self.entry, k, L or self.L, self.vis, self.graph, trace)
         if trace:
             self.note(trace)
         return ids, nd
@@ -78,7 +111,7 @@ class Index:
         return np.argpartition(d, k)[:k]
 
     def insert(self, i):
-        trace = [] if self.ledger else None
+        trace = [] if self.wants_trace() else None
         ids, k = beam_search(self.X, self.adj, self.X[i], self.entry, EF, EF, self.vis, self.graph, trace)
         if trace:
             self.note(trace)
@@ -94,6 +127,7 @@ class Index:
 
     def delete(self, ids):
         self.vis[ids] = False
+        self.tomb[ids] = True
         self.pending.extend(int(i) for i in ids)
 
     def relink(self, u, cands, add):
@@ -111,6 +145,11 @@ class Index:
         self.relink(u, ids, add)
 
     def vacuum(self):
+        if self.s == "tomb":
+            self.n_vacuum += 1
+            return 0, 0
+        if self.hot:
+            return self.vacuum_hot()
         dead = np.zeros(len(self.X), bool)
         dead[self.pending] = True
         live = self.graph & ~dead
@@ -125,6 +164,7 @@ class Index:
         for p in self.pending:
             self.adj[p] = np.zeros(0, np.int64)
         self.graph[dead] = False
+        self.tomb[dead] = False
         if not self.graph[self.entry]:
             ids = np.flatnonzero(self.graph)
             self.entry = int(ids[((self.X[ids] - self.X[self.entry]) ** 2).sum(1).argmin()])
@@ -169,6 +209,54 @@ class Index:
         self.n_vacuum += 1
         return len(damaged), self.cost["repair"] - start
 
+    def vacuum_hot(self):
+        """payg_hot: rank damaged + ledger items by the window's notes, repair the top ones
+        within the budget (borrow_add for new damage, search_add for old), cut the rest."""
+        dead = np.zeros(len(self.X), bool)
+        dead[self.pending] = True
+        live = self.graph & ~dead
+        start = self.cost["repair"]
+        damaged = [u for u in np.flatnonzero(live) if dead[self.adj[u]].any()]
+        new = set(damaged)
+        pool = list(new | (set(self.ledger) - set(self.pending)))
+        if self.s == "payg_hot":
+            pool.sort(key=lambda u: -self.notes.get(u, 0))
+        else:
+            pool = self.rng.permutation(pool).tolist()
+        budget = self.budgets[self.n_vacuum] if self.n_vacuum < len(self.budgets) else 0
+        info = {}
+        for u in damaged:   # borrow candidates, read before the deleted items go away
+            links = np.concatenate([self.adj[p] for p in self.adj[u][dead[self.adj[u]]]])
+            ok = live[links] & (links != u)
+            info[u] = (np.unique(links[ok]), live[links].mean() < 0.5 if len(links) else True)
+        spent0 = self.cost["repair"]
+        for u in damaged:
+            self.adj[u] = self.adj[u][~dead[self.adj[u]]]
+        for p in self.pending:
+            self.adj[p] = np.zeros(0, np.int64)
+            self.ledger.pop(p, None)
+        self.graph[dead] = False
+        self.tomb[dead] = False
+        if not self.graph[self.entry]:
+            ids = np.flatnonzero(self.graph)
+            self.entry = int(ids[((self.X[ids] - self.X[self.entry]) ** 2).sum(1).argmin()])
+        for u in pool:
+            if self.cost["repair"] - spent0 >= budget:
+                break
+            self.ledger.pop(u, None)
+            new.discard(u)
+            if u in info and not info[u][1]:
+                c = info[u][0]
+                self.relink(u, c[self.graph[c]], True)
+            else:
+                self.search_relink(u, True)
+        for u in new:
+            self.ledger[u] = None
+        self.notes.clear()
+        self.pending = []
+        self.n_vacuum += 1
+        return len(damaged), self.cost["repair"] - start
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -178,11 +266,15 @@ def main():
     ap.add_argument("--budget", type=float, default=0.10)
     ap.add_argument("--eval-every", type=int, default=5, help="score every k-th trace search")
     ap.add_argument("--uniform", type=int, default=300, help="uniform probes after each VACUUM")
+    ap.add_argument("--eval-L", default="10,16,24,40", help="extra L values scored on the eval searches "
+                    "(no notes), for recall-vs-work curves")
+    ap.add_argument("--out-tag", default="", help="suffix for the output file name")
     args = ap.parse_args()
 
     tr = Trace.load(args.trace)
     tag = os.path.splitext(os.path.basename(args.trace))[0].replace("trace_", "") + f"_L{args.L}"
     budgets = []
+    evalL = [int(x) for x in args.eval_L.split(",") if x]
     if args.strategy.startswith("payg"):
         with open(os.path.join(RESULTS, f"exp10_{tag}_search.json")) as fh:
             budgets = [args.budget * r["repair_vacuum"] for r in json.load(fh) if r.get("repair_vacuum") is not None]
@@ -190,14 +282,21 @@ def main():
     prng = np.random.default_rng(7)
     eps = 0.5 * nn_scale(tr.X, prng)
     rows, hit, scored, qd, nq, t0 = [], 0, 0, 0, 0, time.time()
+    lhit, ldist = Counter(), Counter()
+    out = f"exp10_{tag}_{args.strategy}{args.out_tag}.json"
     for op, a in tr.events():
         if op == "search":
             q = tr.Q[a[0]]
             ids, nd = ix.search(q)
             qd, nq = qd + nd, nq + 1
             if nq % args.eval_every == 0:
-                hit += len(set(ids) & set(ix.exact(q).tolist()))
+                truth = set(ix.exact(q).tolist())
+                hit += len(set(ids) & truth)
                 scored += 1
+                for Lx in evalL:
+                    ids2, nd2 = ix.search(q, note=False, L=Lx)
+                    lhit[Lx] += len(set(ids2) & truth)
+                    ldist[Lx] += nd2
         elif op == "insert":
             ix.insert(int(a[0]))
         elif op in ("delete", "group_delete"):
@@ -216,14 +315,18 @@ def main():
             row = {"vacuum": ix.n_vacuum, "damaged": nd_, "repair_vacuum": rc, "repair": ix.cost["repair"],
                    "insert": ix.cost["insert"], "recall_trace": hit / max(1, 10 * scored),
                    "recall_uniform": uh / (10 * args.uniform), "query_dists": qd / max(1, nq),
-                   "ledger": len(ix.ledger), "live": int(ix.vis.sum())}
+                   "ledger": len(ix.ledger), "live": int(ix.vis.sum()), "read_writes": ix.read_writes, "read_repair": ix.cost["read_repair"],
+                   "degree": float(np.mean([len(ix.adj[u]) for u in vis])),
+                   "evalL": {str(Lx): [lhit[Lx] / max(1, 10 * scored), ldist[Lx] / max(1, scored)] for Lx in evalL}}
             rows.append(row)
             print(f"[{args.strategy:10s} v{ix.n_vacuum:2d} {time.time() - t0:5.0f}s] damaged {nd_:5d} "
                   f"repair {rc:9d} recall trace {row['recall_trace']:.3f} uniform {row['recall_uniform']:.3f} "
                   f"dists/q {row['query_dists']:.0f} ledger {row['ledger']}", flush=True)
             hit = scored = qd = nq = 0
-            save(f"exp10_{tag}_{args.strategy}.json", rows)
-    save(f"exp10_{tag}_{args.strategy}.json", rows)
+            lhit.clear()
+            ldist.clear()
+            save(out, rows)
+    save(out, rows)
 
 
 if __name__ == "__main__":

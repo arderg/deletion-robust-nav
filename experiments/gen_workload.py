@@ -21,6 +21,7 @@ def main():
     ap.add_argument("--mix", default=None, help='JSON op shares, e.g. {"search":0.9,"insert":0.05,...}')
     ap.add_argument("--vacuum-scale", type=float, default=Config.vacuum_scale)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--takedowns", default="", help='e.g. "0.25:0.05,0.5:0.05,0.75:0.05" (event share:index share)')
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -33,11 +34,12 @@ def main():
         labels = GROUPS["mapper"]
         order = pd.to_datetime(meta["submitted_date"], utc=True, format="ISO8601").astype("int64").to_numpy()
         weights = meta["playcount"].fillna(0).to_numpy() + 1.0
-    cfg = Config(n_events=args.events, vacuum_scale=args.vacuum_scale, seed=args.seed)
+    td = tuple(tuple(float(v) for v in x.split(":")) for x in args.takedowns.split(",") if x)
+    cfg = Config(n_events=args.events, vacuum_scale=args.vacuum_scale, seed=args.seed, takedowns=td)
     if args.mix:
         cfg.mix = json.loads(args.mix)
     tr = generate(X, cfg, labels, order, weights)
-    out = args.out or os.path.join(RESULTS, f"trace_{args.data}{len(X) // 1000}k_s{args.seed}.npz")
+    out = args.out or os.path.join(RESULTS, f"trace_{args.data}{len(X) // 1000}k{'_td' if td else ''}_s{args.seed}.npz")
     tr.save(out)
     print(out)
     print(json.dumps(describe(tr), indent=1))
