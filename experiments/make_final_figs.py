@@ -40,32 +40,33 @@ def label(st):
 
 
 def fig_pg():
+    """real PG, mean over the 4 50K traces x 3 seeds: VACUUM time relative to stock vs recall@10 at ef 20 and 40"""
     pg = S.get("pg", {})
-    fams = [f for f in ["osu50k_s0", "osu50k_td_s0", "sift50k_s0", "sift50k_td_s0", "sift1m_td_s0", "osu480k_s0"] if f in pg]
-    if not fams:
-        return
-    n = len(fams)
-    cols = min(n, 2)
-    rows = (n + 1) // 2
-    fig, axs = plt.subplots(rows, cols, figsize=(3.4 * cols, 2.7 * rows), squeeze=False)
-    for ax, f in zip(axs.flat, fams):
-        T = pg[f]
-        for st, r in T.items():
-            if st == "tomb" or st.endswith("_notes"):
+    show = [("stock", "stock pgvector", INK, (-6, -3)), ("payg25_stock", "stock repair,\nhottest 25%", INK, (6, -14)),
+            ("fresh", "FreshDiskANN", INK, (4, 5)), ("greator", "Greator", INK, (-5, 5)),
+            ("payg25", "pay-as-you-go 25%", SLOT[0], (-6, -11)), ("payg25_rand", "random order", MUTED, (6, -3)),
+            ("cut", "cut only", INK, (6, -3))]
+    fig, axs = plt.subplots(1, 2, figsize=(6.8, 2.6))
+    for ax, ef in zip(axs, ("20", "40")):
+        for st, lab, c, off in show:
+            xs, ys = [], []
+            for base in ("osu50k", "osu50k_td", "sift50k", "sift50k_td"):
+                for k in range(3):
+                    T = pg.get(f"{base}_s{k}", {})
+                    if st in T and "stock" in T:
+                        xs.append(T[st]["vacuum_s"] / T["stock"]["vacuum_s"])
+                        ys.append(100 * T[st]["eval"][ef][0])
+            if not xs:
                 continue
-            ours = st.startswith("payg") and "rand" not in st
-            c = SLOT[0] if ours else (MUTED if "rand" in st else INK)
-            ax.scatter(max(r["vacuum_s"], 0.05), r["recall"], s=26 if ours else 18, color=c, zorder=3,
-                       edgecolor="white", linewidth=0.8)
-            if st in ("stock", "cut", "fresh", "greator", "payg25", "payg25_stock", "payg10_stock", "local"):
-                ax.annotate(label(st), (max(r["vacuum_s"], 0.05), r["recall"]), xytext=(4, 3),
-                            textcoords="offset points", fontsize=7, color=SLOT[0] if ours else BODY)
+            x, y = sum(xs) / len(xs), sum(ys) / len(ys)
+            ax.scatter(x, y, s=34 if st == "payg25" else 22, color=c, zorder=3, edgecolor="white", linewidth=0.8)
+            ax.annotate(lab, (x, y), xytext=off, textcoords="offset points", fontsize=6.5, color=BODY,
+                        ha="right" if off[0] < 0 else "left")
         ax.set_xscale("log")
-        ax.set_title(FAM.get(f.replace("_s0", ""), f), fontsize=9, color=INK, loc="left")
-        ax.set_xlabel("total VACUUM time over the trace (s, log)")
-        ax.set_ylabel("recall@10, ef_search 20")
-    for ax in list(axs.flat)[n:]:
-        ax.axis("off")
+        ax.set_xlim(0.02, 2.5)
+        ax.set_title(f"ef_search {ef}", fontsize=9, color=INK, loc="left")
+        ax.set_xlabel("VACUUM time relative to stock (log)")
+    axs[0].set_ylabel("recall@10 (%)")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT, "fig_pg_cost_quality.png"))
     plt.close(fig)

@@ -1,0 +1,16 @@
+osu50k_s1 tomb
+osu50k_s1 payg10
+sift50k_s1 tomb
+sift50k_s1 payg10
+osu50k_td_s1 tomb
+osu50k_td_s1 payg10
+sift50k_td_s1 tomb
+sift50k_td_s1 payg10
+osu50k_s2 tomb
+osu50k_s2 payg10
+sift50k_s2 tomb
+sift50k_s2 payg10
+osu50k_td_s2 tomb
+osu50k_td_s2 payg10
+sift50k_td_s2 tomb
+sift50k_td_s2 payg10

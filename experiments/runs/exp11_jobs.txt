@@ -1,0 +1,44 @@
+osu50k_s0 stock
+osu50k_s0 cut
+osu50k_s0 fresh
+osu50k_s0 greator
+osu50k_s0 payg25
+osu50k_s0 payg10
+osu50k_s0 payg50
+osu50k_s0 payg25_rand
+osu50k_s0 payg25_noadd
+osu50k_s0 tomb
+osu50k_s0 stock _notes --notes=on
+sift50k_s0 stock
+sift50k_s0 cut
+sift50k_s0 fresh
+sift50k_s0 greator
+sift50k_s0 payg25
+sift50k_s0 payg10
+sift50k_s0 payg50
+sift50k_s0 payg25_rand
+sift50k_s0 payg25_noadd
+sift50k_s0 tomb
+sift50k_s0 stock _notes --notes=on
+osu50k_td_s0 stock
+osu50k_td_s0 cut
+osu50k_td_s0 fresh
+osu50k_td_s0 greator
+osu50k_td_s0 payg25
+osu50k_td_s0 payg10
+osu50k_td_s0 payg50
+osu50k_td_s0 payg25_rand
+osu50k_td_s0 payg25_noadd
+osu50k_td_s0 tomb
+osu50k_td_s0 stock _notes --notes=on
+sift50k_td_s0 stock
+sift50k_td_s0 cut
+sift50k_td_s0 fresh
+sift50k_td_s0 greator
+sift50k_td_s0 payg25
+sift50k_td_s0 payg10
+sift50k_td_s0 payg50
+sift50k_td_s0 payg25_rand
+sift50k_td_s0 payg25_noadd
+sift50k_td_s0 tomb
+sift50k_td_s0 stock _notes --notes=on

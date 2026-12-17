@@ -1,0 +1,417 @@
+{
+ "args": {
+  "trace": "../results/trace_osu50k_s2.npz",
+  "strategy": "payg25_rand",
+  "ef": 20,
+  "eval_ef": "10,20,40,80",
+  "eval_every": 5,
+  "notes": "auto",
+  "host": "/home/drnavpg/run",
+  "port": 5440,
+  "dbname": "drnav",
+  "table": "",
+  "tag": "",
+  "limit_events": 0
+ },
+ "gucs": {
+  "drnav_repair": 5,
+  "drnav_repair_min": 1,
+  "drnav_repair_ef": 0,
+  "drnav_backlinks": 0,
+  "drnav_expand": 1,
+  "drnav_min_pool": 0,
+  "drnav_min_live": 50,
+  "drnav_payg": 25,
+  "drnav_addonly": "on",
+  "drnav_payg_random": "on",
+  "drnav_payg_decay": 0
+ },
+ "build_s": 13.789476577192545,
+ "rows": [
+  {
+   "vacuum": 1,
+   "vacuum_s": 1.3790932949632406,
+   "recall_trace": 0.9924860853432282,
+   "ms_per_query": 0.9353218538342005,
+   "ms_p95": 1.226649247109889,
+   "eval": {
+    "10": [
+     0.974582560296846,
+     0.8435642937671718
+    ],
+    "20": [
+     0.9924860853432282,
+     0.7314701497223027
+    ],
+    "40": [
+     0.9963821892393321,
+     0.9406866490191232
+    ],
+    "80": [
+     0.9979591836734694,
+     1.4293184590306485
+    ]
+   },
+   "insert_s": 1.4411518340930343,
+   "delete_s": 0.09122510626912117,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 29245,
+   "drnav": [
+    "drnav payg: new 13441 ledger 0 noted 13441 budget 3361 upgraded 3361 (new 3361) cut 10080 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 3195 fallback 168 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 81.19271176494658
+  },
+  {
+   "vacuum": 2,
+   "vacuum_s": 2.744373295456171,
+   "recall_trace": 0.9931434599156118,
+   "ms_per_query": 0.9027172858484938,
+   "ms_p95": 1.1895644944161168,
+   "eval": {
+    "10": [
+     0.9697784810126582,
+     0.8574493179286394
+    ],
+    "20": [
+     0.9931434599156118,
+     0.7158867221026984
+    ],
+    "40": [
+     0.9968881856540084,
+     0.9342344076950339
+    ],
+    "80": [
+     0.997837552742616,
+     1.3830469413326447
+    ]
+   },
+   "insert_s": 3.747837632894516,
+   "delete_s": 0.2523279953747988,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 29333,
+   "drnav": [
+    "drnav payg: new 16405 ledger 9892 noted 17594 budget 4102 upgraded 4102 (new 3823) cut 12582 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 4102 fallback 0 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 217.85515194572508
+  },
+  {
+   "vacuum": 3,
+   "vacuum_s": 2.345325481146574,
+   "recall_trace": 0.9921389396709324,
+   "ms_per_query": 0.794685727132739,
+   "ms_p95": 0.9983563795685768,
+   "eval": {
+    "10": [
+     0.9748324192565508,
+     0.7544961439571607
+    ],
+    "20": [
+     0.9921389396709324,
+     0.6649724107365068
+    ],
+    "40": [
+     0.9954905545399146,
+     0.8561003318715938
+    ],
+    "80": [
+     0.9977452772699573,
+     1.2779254426567892
+    ]
+   },
+   "insert_s": 5.58085766993463,
+   "delete_s": 0.3523848978802562,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 29330,
+   "drnav": [
+    "drnav payg: new 17621 ledger 13221 noted 19471 budget 4406 upgraded 4406 (new 3984) cut 13637 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 4407 fallback 0 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 327.70723127480596
+  },
+  {
+   "vacuum": 4,
+   "vacuum_s": 2.8402041578665376,
+   "recall_trace": 0.9923039215686275,
+   "ms_per_query": 0.7917329741306088,
+   "ms_p95": 0.9793918579816818,
+   "eval": {
+    "10": [
+     0.9754411764705883,
+     0.7553871337543515
+    ],
+    "20": [
+     0.9923039215686275,
+     0.6567911979943222
+    ],
+    "40": [
+     0.9962254901960784,
+     0.8650499889079262
+    ],
+    "80": [
+     0.9979411764705882,
+     1.3108504634788807
+    ]
+   },
+   "insert_s": 7.8138967184349895,
+   "delete_s": 0.48930438701063395,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 29470,
+   "drnav": [
+    "drnav payg: new 18516 ledger 14757 noted 20729 budget 4629 upgraded 4629 (new 4140) cut 14376 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 4631 fallback 0 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 460.95779359992594
+  },
+  {
+   "vacuum": 5,
+   "vacuum_s": 2.8395710280165076,
+   "recall_trace": 0.99104589917231,
+   "ms_per_query": 0.800025239620462,
+   "ms_p95": 1.0310451034456491,
+   "eval": {
+    "10": [
+     0.9771256583897667,
+     0.7698363887301686
+    ],
+    "20": [
+     0.99104589917231,
+     0.6627397663594189
+    ],
+    "40": [
+     0.9960872836719338,
+     0.867867914495879
+    ],
+    "80": [
+     0.9980436418359669,
+     1.3045823556126466
+    ]
+   },
+   "insert_s": 9.204874469898641,
+   "delete_s": 0.5885250000283122,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 29323,
+   "drnav": [
+    "drnav payg: new 19406 ledger 15771 noted 21344 budget 4852 upgraded 4852 (new 4404) cut 15002 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 4854 fallback 0 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 553.3640045374632
+  },
+  {
+   "vacuum": 6,
+   "vacuum_s": 2.8206343231722713,
+   "recall_trace": 0.9932275132275132,
+   "ms_per_query": 0.8406347624428475,
+   "ms_p95": 1.057063974440098,
+   "eval": {
+    "10": [
+     0.9784126984126984,
+     0.7964277038813898
+    ],
+    "20": [
+     0.9932275132275132,
+     0.6670985972045591
+    ],
+    "40": [
+     0.9966137566137566,
+     0.896803725747362
+    ],
+    "80": [
+     0.997989417989418,
+     1.3378920886054557
+    ]
+   },
+   "insert_s": 11.370092851109803,
+   "delete_s": 0.7094182008877397,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 29349,
+   "drnav": [
+    "drnav payg: new 19500 ledger 16135 noted 21876 budget 4875 upgraded 4875 (new 4353) cut 15147 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 4877 fallback 0 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 682.0304790614173
+  },
+  {
+   "vacuum": 7,
+   "vacuum_s": 3.158604715950787,
+   "recall_trace": 0.9922526817640047,
+   "ms_per_query": 0.8405875854237683,
+   "ms_p95": 1.1214157566428185,
+   "eval": {
+    "10": [
+     0.9762216924910608,
+     0.7983721899261633
+    ],
+    "20": [
+     0.9922526817640047,
+     0.6768197765855809
+    ],
+    "40": [
+     0.9957687723480334,
+     0.8932097400932687
+    ],
+    "80": [
+     0.9973778307508939,
+     1.3352411014335375
+    ]
+   },
+   "insert_s": 13.173105248250067,
+   "delete_s": 0.8765466269105673,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 29319,
+   "drnav": [
+    "drnav payg: new 19074 ledger 16701 noted 21674 budget 4769 upgraded 4769 (new 4205) cut 14869 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 4745 fallback 26 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 800.5046296874061
+  },
+  {
+   "vacuum": 8,
+   "vacuum_s": 2.872372846119106,
+   "recall_trace": 0.9939315687540349,
+   "ms_per_query": 0.8659151437556276,
+   "ms_p95": 1.1613362468779083,
+   "eval": {
+    "10": [
+     0.9753389283408651,
+     0.7942487889139632
+    ],
+    "20": [
+     0.9939315687540349,
+     0.6721511295605198
+    ],
+    "40": [
+     0.9971594577146546,
+     0.8769917053521026
+    ],
+    "80": [
+     0.9985797288573273,
+     1.3171641193354338
+    ]
+   },
+   "insert_s": 14.81114811077714,
+   "delete_s": 1.00162220466882,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 29240,
+   "drnav": [
+    "drnav payg: new 19293 ledger 16564 noted 21693 budget 4824 upgraded 4824 (new 4298) cut 14995 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 4826 fallback 0 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 915.684723271057
+  },
+  {
+   "vacuum": 9,
+   "vacuum_s": 3.101581994444132,
+   "recall_trace": 0.9925210084033613,
+   "ms_per_query": 0.8961336100239212,
+   "ms_p95": 1.1641479562968016,
+   "eval": {
+    "10": [
+     0.976218487394958,
+     0.7904876798328733
+    ],
+    "20": [
+     0.9925210084033613,
+     0.6918506540295457
+    ],
+    "40": [
+     0.9957983193277311,
+     0.9207874818258927
+    ],
+    "80": [
+     0.9981512605042017,
+     1.390247670698817
+    ]
+   },
+   "insert_s": 16.156388884410262,
+   "delete_s": 1.1619323482736945,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 29050,
+   "drnav": [
+    "drnav payg: new 18674 ledger 16527 noted 21034 budget 4669 upgraded 4669 (new 4139) cut 14535 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 4634 fallback 36 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 1004.0279397945851
+  },
+  {
+   "vacuum": 10,
+   "vacuum_s": 2.776357302442193,
+   "recall_trace": 0.994232105628909,
+   "ms_per_query": 0.8980283888939508,
+   "ms_p95": 1.200883137062192,
+   "eval": {
+    "10": [
+     0.9812369701181376,
+     0.7721480452005776
+    ],
+    "20": [
+     0.994232105628909,
+     0.6946127167938483
+    ],
+    "40": [
+     0.9972202918693537,
+     0.9039802887089308
+    ],
+    "80": [
+     0.9984016678248784,
+     1.3103063760003006
+    ]
+   },
+   "insert_s": 17.882714739069343,
+   "delete_s": 1.2689561992883682,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 28953,
+   "drnav": [
+    "drnav payg: new 19041 ledger 16039 noted 21275 budget 4761 upgraded 4761 (new 4288) cut 14753 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 4763 fallback 0 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 1111.5412061754614
+  },
+  {
+   "vacuum": 11,
+   "vacuum_s": 2.594445754773915,
+   "recall_trace": 0.9941502463054187,
+   "ms_per_query": 0.8672487670725376,
+   "ms_p95": 1.1652165558189151,
+   "eval": {
+    "10": [
+     0.9738300492610837,
+     0.8091844997960579
+    ],
+    "20": [
+     0.9941502463054187,
+     0.6964059146304656
+    ],
+    "40": [
+     0.9963669950738916,
+     0.9015973484180317
+    ],
+    "80": [
+     0.9981527093596059,
+     1.3425603739486025
+    ]
+   },
+   "insert_s": 19.586585904471576,
+   "delete_s": 1.3883985048159957,
+   "index_bytes": 61259776,
+   "table_bytes": 49831936,
+   "live": 28881,
+   "drnav": [
+    "drnav payg: new 19884 ledger 16144 noted 21818 budget 4971 upgraded 4971 (new 4517) cut 15367 (payg 25, policy 5, addonly 1, notes shared)",
+    "drnav: repaired 0 pruned 0 filled 0 (policy 5, min 1, ef 0, backlinks 0) local 4972 fallback 0 (expand 1, min_pool 0, min_live 50)"
+   ],
+   "wall_s": 1227.757026587613
+  }
+ ]
+}

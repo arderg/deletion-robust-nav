@@ -89,6 +89,7 @@ def main():
 
     tr = Trace.load(args.trace)
     X = tr.X.astype(np.float32)
+    tr.X = None                        # keep one copy (float32): the 1M/480K replays ran out of memory
     xn = (X ** 2).sum(1)
     effs = [int(e) for e in args.eval_ef.split(",") if e]
     gucs = strategy_gucs(args.strategy)

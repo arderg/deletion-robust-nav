@@ -1,0 +1,15 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{SIFT 1M+TD} & \multicolumn{3}{c}{osu! 480K} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Rule & s & R@20 & R@10 & s & R@20 & R@10 \\
+\midrule
+Stock pgvector & 1015 & 97.71 & 95.36 & 500 & 97.16 & 94.52 \\
+Stock repair, hottest 25\% & 407 & 97.32 & 94.76 & -- & -- & -- \\
+FreshDiskANN & 73 & 97.07 & 94.49 & -- & -- & -- \\
+Greator & 70 & 96.99 & 93.86 & 31 & 96.69 & 93.70 \\
+\payg{} 25\% & 228 & 97.13 & 94.79 & 55 & 96.65 & 93.65 \\
+\quad random order & 256 & 96.82 & 93.80 & 83 & 96.60 & 93.59 \\
+Cut only & 29 & 96.84 & 93.99 & 13 & 96.55 & 93.49 \\
+\bottomrule
+\end{tabular}
