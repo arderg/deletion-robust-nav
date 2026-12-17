@@ -17,6 +17,7 @@ import numpy as np
 RES = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "results")
 SIM = ["search", "cut", "borrow", "borrow_add", "greator", "cleann", "payg", "payg_rand", "payg_hot",
        "payg_hot_rand", "tomb"]
+TAG = os.environ.get("SIMTAG", "_h64")   # exp10 output tag: _h64 = hub entry points (upper-layer stand-in)
 
 
 def interp(points, x):
@@ -32,8 +33,8 @@ def interp(points, x):
 
 def sim_runs():
     runs = defaultdict(dict)   # (family, seed) -> strategy -> rows
-    for f in glob.glob(os.path.join(RES, "exp10_*_L16_*.json")):
-        m = re.match(r"exp10_(\w+?)_s(\d)_L16_(\w+)\.json", os.path.basename(f))
+    for f in glob.glob(os.path.join(RES, f"exp10_*_L16_*{TAG}.json")):
+        m = re.match(r"exp10_(\w+?)_s(\d)_L16_(\w+?)" + re.escape(TAG) + r"\.json", os.path.basename(f))
         if not m or m.group(3) not in SIM:
             continue
         rows = json.load(open(f))
@@ -54,8 +55,10 @@ def sim_table(runs):
             if "search" not in R:
                 continue
             base = R["search"][-1]["repair"]
-            n = min(len(v) for v in R.values())
+            n = len(R["search"])
             for st, rows in R.items():
+                if len(rows) < n:          # still running
+                    continue
                 rows = rows[:n]
                 m = lambda k: float(np.mean([r[k] for r in rows]))
                 per[st]["trace"].append(m("recall_trace"))
@@ -65,7 +68,7 @@ def sim_table(runs):
                 per[st]["read_repair_x"].append(rows[-1].get("read_repair", 0) / base)
                 per[st]["read_writes"].append(rows[-1].get("read_writes", 0))
                 per[st]["degree"].append(m("degree"))
-                per[st]["worst_window"].append(min(r["recall_trace"] for r in rows))
+                per[st]["worst_window"].append(min(r["recall_trace"] for r in rows[1:]))
                 pts = defaultdict(list)
                 for r in rows:
                     for L, (rec, d) in r["evalL"].items():
@@ -77,7 +80,7 @@ def sim_table(runs):
         ref = float(np.median([np.mean(per[st]["dists"]) for st in per if st != "tomb"]))
         for st in per:
             per[st]["eq_work"] = [interp(c, ref) for c in per[st]["curve"]]
-        out[fam] = {"seeds": seeds, "work_ref": ref,
+        out[fam] = {"seeds": seeds, "n_seeds": {st: len(d["trace"]) for st, d in per.items()}, "work_ref": ref,
                     "rows": {st: {k: (v if k == "curve" else
                                       [float(np.mean([x for x in v if x is not None])) if any(x is not None for x in v) else None,
                                        float(np.std([x for x in v if x is not None])) if any(x is not None for x in v) else None])
@@ -95,7 +98,7 @@ def print_sim(tab):
                 continue
             r = t["rows"][st]
             f = lambda k, p=3: "   -   " if r[k][0] is None else f"{r[k][0]:.{p}f}±{r[k][1]:.{p}f}"
-            print(f"{st:14s} {f('trace'):>12s} {f('uniform'):>12s} {r['dists'][0]:8.0f} {f('eq_work'):>12s} "
+            print(f"{st:10s}{t['n_seeds'][st]:>3d}s {f('trace'):>12s} {f('uniform'):>12s} {r['dists'][0]:8.0f} {f('eq_work'):>12s} "
                   f"{r['repair_x'][0]:9.3f} {r['read_repair_x'][0]:10.3f} {r['degree'][0]:5.1f} {r['worst_window'][0]:6.3f}")
 
 
@@ -114,9 +117,11 @@ def pg_runs():
 def pg_table(runs):
     out = {}
     for tr, R in sorted(runs.items()):
-        n = min(len(d["rows"]) for d in R.values())
+        n = max(len(d["rows"]) for d in R.values())
         tab = {}
         for st, d in R.items():
+            if len(d["rows"]) < n:         # still running
+                continue
             rows = d["rows"][:n]
             m = lambda k: float(np.mean([r[k] for r in rows]))
             ev = defaultdict(list)

@@ -106,13 +106,84 @@ of the new damage is \emph{cut} (dead links dropped and slots compacted) and fla
 element tuple's spare 16 bits: the ledger, which is WAL-logged with the index and so survives
 crashes. Ledger nodes compete for the budget at later VACUUMs (with a 2-hop or search repair).
 Counters are then cleared.
-The patch adds about 450 lines of C to pgvector~0.8.7 and five settings
+The patch adds about 430 lines of C to pgvector~0.8.7 and five settings
 (\texttt{hnsw.drnav\_notes}, \texttt{\_payg}, \texttt{\_addonly}, \texttt{\_payg\_random},
 \texttt{\_payg\_decay}).
 
 %==========================================================================
 \section{Evaluation}
-%%RESULTS%%
+\textbf{Workloads.} A trace generator replays realistic churn: 100K events (90\% searches, 5\%
+inserts, 3\% single deletes biased to recent inserts, 1.8\% updates, 0.2\% group deletes) over a
+pool of 50K vectors, 60\% indexed up front, with VACUUM fired by autovacuum's rule (dead rows
+$>50+0.02\cdot$live). \emph{osu!}: 384-d BoBERT embeddings of osu! beatmaps with real metadata ---
+inserts in submission order, searches by play count, group deletes = a mapper's whole
+portfolio. \emph{SIFT}: 128-d image descriptors with synthetic drift, Zipf popularity and
+spatial groups. \emph{Takedown} traces add three deletes of a dense region holding 5\% of the
+index (a category or tenant removal). Simulation runs use 3 trace seeds.
+
+\textbf{Systems.} (a)~A Python model of pgvector's bottom layer ($R{=}32$, search list $L{=}16$),
+counting distance computations; each search starts at the nearest of 64 live ``hub'' nodes, a
+stand-in for HNSW's upper layers (with a single fixed entry point, as in our earlier runs, some
+seeds left every local rule stranded in a poorly connected region at recall $\approx$0.4). It is used to compare rules at equal query work by sweeping
+$L\in\{10,16,24,40\}$ on every 5th search. (b)~Real PostgreSQL~16.10 with our patched
+pgvector~0.8.7 ($m{=}16$, ef\_construction 64), replaying the same traces through SQL with
+\texttt{ef\_search}$=$20 and scoring recall@10 against exact search at ef 10--80. One server:
+16 vCPUs, 29\,GB RAM.
+
+\textbf{Baselines.} Stock pgvector (search), cut only, FreshDiskANN borrow, borrow add-only,
+Greator, CleANN-style repair-on-read (simulation; its writes in the read path are counted),
+tombstones only (never VACUUM), and \payg{} with the \emph{same budget in random order}
+(the control).
+
+\subsection{Where stock repair goes}
+In PostgreSQL each autovacuum finds about 20K of the 30K live nodes \emph{newly} damaged:
+with 32 links per node, deleting 2\% of the rows touches two thirds of the graph. Stock repair
+runs a full insertion search for each of them; in the simulator its distance computations add
+up to %%STOCKX%% times \emph{all} insert work of the trace. Yet it ends with \emph{fewer}
+links per node than simply cutting the dead ones (11.4 vs 12.7 on average), because
+re-running neighbour selection on a damaged node prunes harder.
+
+\subsection{Real PostgreSQL: cost and quality}
+Table~\ref{tab:pg} and Fig.~\ref{fig:pg} give total VACUUM time and recall@10 at the
+production \texttt{ef\_search}$=$20. Repair is necessary: never vacuuming
+keeps recall at ef~20 but loses 12 points at ef~10, as searches spend their budget on dead
+nodes. Cheap repair is nearly enough: FreshDiskANN, Greator and \payg{} run VACUUM in
+8--15\% of stock's time and stay within 0.3--0.4 points of its recall at ef~20 and 0.15 at
+ef~40 (mean of the four traces: stock 99.56/99.78, Greator 99.22/99.63, \payg{}~25\%
+99.14/99.62 at ef 20/40). \emph{Traffic gives no leverage here.} Spending stock's full
+search repair on only the most-noted 25\% of damaged nodes (the rest cut) takes 52\% of
+stock's time and recovers 54\% of the gap between cutting and stock; in random order it costs
+53\% and recovers slightly more (59\%). \payg{} and its random control reach the same recall (99.14), the
+control taking 1.5$\times$ longer for reasons we have not isolated (both make the same
+number of repairs and search fallbacks). Stock's last 0.3 points thus come from the breadth
+of its repair --- every damaged node and its back-links --- rather than from the nodes
+searches use. At a recall@10 above 99\%, the remaining differences between cheap rules
+(0.1--0.2 points) are the size of a single bad window: e.g.\ \payg{} on osu!+TD dips to
+98.4 for three windows after a takedown while its non-add-only variant does not, and the
+reverse happens on SIFT+TD.
+
+\begin{table*}[t]\centering\small\setlength{\tabcolsep}{3pt}
+\input{table_pg.tex}
+\caption{Real PostgreSQL replays (seed 0): total VACUUM time relative to stock pgvector, and
+recall@10 (\%) of trace searches at \texttt{ef\_search} 20. TD = takedown trace.}
+\label{tab:pg}\end{table*}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{fig_pg_cost_quality.png}
+\caption{VACUUM time vs recall in real PostgreSQL; blue = \payg{} variants, grey = random-order control.}
+\label{fig:pg}\end{figure}
+
+\subsection{Does traffic help?}
+%%SIMTEXT%%
+
+\begin{table*}[t]\centering\small\setlength{\tabcolsep}{3pt}
+\input{table_sim.tex}
+\caption{Simulation (mean of 3 seeds): recall@10 (\%) in the worst VACUUM window, and at equal
+search work (interpolated on the $L$ sweep). \payg{} and its random control spend the same
+budget, 10\% of stock's repair work.}
+\label{tab:sim}\end{table*}
+
+%%MORE%%
 
 %==========================================================================
 \section{Limitations and conclusion}

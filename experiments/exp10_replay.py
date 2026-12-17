@@ -52,7 +52,7 @@ def prune(X, u, cands):
 
 
 class Index:
-    def __init__(self, tr, strategy, L, budgets, seed):
+    def __init__(self, tr, strategy, L, budgets, seed, hubs=0):
         self.X, self.s, self.L, self.budgets = tr.X, strategy, L, budgets
         N = len(self.X)
         self.xn = (self.X ** 2).sum(1)
@@ -65,6 +65,9 @@ class Index:
         self.graph[ids] = True
         self.vis = self.graph.copy()     # in the index and not deleted
         self.entry = int(ids[e])
+        # upper-layer stand-in: each search starts at the nearest of `hubs` live nodes
+        self.hrng = np.random.default_rng(seed + 101)
+        self.hubs = self.hrng.choice(ids, hubs, replace=False) if hubs else None
         self.pending = []
         self.cost = Counter()
         self.ledger = {}                 # payg: item -> (borrow candidates, wiped out)
@@ -98,9 +101,26 @@ class Index:
         self.cost["repair"] = before
         self.read_writes += 1
 
+    def start(self, q):
+        """entry for a search from q, and the distance computations spent choosing it"""
+        if self.hubs is None:
+            return self.entry, 0
+        h = self.hubs
+        return int(h[((self.X[h] - q) ** 2).sum(1).argmin()]), len(h)
+
+    def fix_hubs(self):
+        if self.hubs is None:
+            return
+        bad = ~self.graph[self.hubs]
+        if bad.any():
+            live = np.flatnonzero(self.graph)
+            self.hubs[bad] = self.hrng.choice(live, int(bad.sum()), replace=False)
+
     def search(self, q, k=10, note=True, L=None):
         trace = [] if note and self.wants_trace() else None
-        ids, nd = beam_search(self.X, self.adj, q, self.entry, k, L or self.L, self.vis, self.graph, trace)
+        e, h = self.start(q)
+        ids, nd = beam_search(self.X, self.adj, q, e, k, L or self.L, self.vis, self.graph, trace)
+        nd += h
         if trace:
             self.note(trace)
         return ids, nd
@@ -112,7 +132,9 @@ class Index:
 
     def insert(self, i):
         trace = [] if self.wants_trace() else None
-        ids, k = beam_search(self.X, self.adj, self.X[i], self.entry, EF, EF, self.vis, self.graph, trace)
+        e, h = self.start(self.X[i])
+        ids, k = beam_search(self.X, self.adj, self.X[i], e, EF, EF, self.vis, self.graph, trace)
+        k += h
         if trace:
             self.note(trace)
         self.adj[i], k2 = prune(self.X, i, ids)
@@ -140,7 +162,9 @@ class Index:
         self.cost["repair"] += k
 
     def search_relink(self, u, add):
-        ids, k = beam_search(self.X, self.adj, self.X[u], self.entry, EF, EF, self.vis, self.graph)
+        e, h = self.start(self.X[u])
+        ids, k = beam_search(self.X, self.adj, self.X[u], e, EF, EF, self.vis, self.graph)
+        k += h
         self.cost["repair"] += k
         self.relink(u, ids, add)
 
@@ -168,6 +192,7 @@ class Index:
         if not self.graph[self.entry]:
             ids = np.flatnonzero(self.graph)
             self.entry = int(ids[((self.X[ids] - self.X[self.entry]) ** 2).sum(1).argmin()])
+        self.fix_hubs()
         for u in damaged:
             per, wiped = info[u]
             cands = np.unique(np.concatenate(per)) if per else np.zeros(0, np.int64)
@@ -240,6 +265,7 @@ class Index:
         if not self.graph[self.entry]:
             ids = np.flatnonzero(self.graph)
             self.entry = int(ids[((self.X[ids] - self.X[self.entry]) ** 2).sum(1).argmin()])
+        self.fix_hubs()
         for u in pool:
             if self.cost["repair"] - spent0 >= budget:
                 break
@@ -268,6 +294,8 @@ def main():
     ap.add_argument("--uniform", type=int, default=300, help="uniform probes after each VACUUM")
     ap.add_argument("--eval-L", default="10,16,24,40", help="extra L values scored on the eval searches "
                     "(no notes), for recall-vs-work curves")
+    ap.add_argument("--hubs", type=int, default=0, help="upper-layer stand-in: start each search at the nearest "
+                    "of this many live nodes (0 = single entry point)")
     ap.add_argument("--out-tag", default="", help="suffix for the output file name")
     args = ap.parse_args()
 
@@ -276,9 +304,9 @@ def main():
     budgets = []
     evalL = [int(x) for x in args.eval_L.split(",") if x]
     if args.strategy.startswith("payg"):
-        with open(os.path.join(RESULTS, f"exp10_{tag}_search.json")) as fh:
+        with open(os.path.join(RESULTS, f"exp10_{tag}_search{args.out_tag}.json")) as fh:
             budgets = [args.budget * r["repair_vacuum"] for r in json.load(fh) if r.get("repair_vacuum") is not None]
-    ix = Index(tr, args.strategy, args.L, budgets, seed=1)
+    ix = Index(tr, args.strategy, args.L, budgets, seed=1, hubs=args.hubs)
     prng = np.random.default_rng(7)
     eps = 0.5 * nn_scale(tr.X, prng)
     rows, hit, scored, qd, nq, t0 = [], 0, 0, 0, 0, time.time()
