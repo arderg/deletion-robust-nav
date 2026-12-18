@@ -1,0 +1,1137 @@
+diff -ruN src/hnsw.c server-final-src/src/hnsw.c
+--- src/hnsw.c	2026-10-01 19:26:23.000000000 +0200
++++ server-final-src/src/hnsw.c	2026-12-17 21:59:58.000000000 +0100
+@@ -14,6 +14,10 @@
+ #include "miscadmin.h"
+ #include "nodes/pg_list.h"
+ #include "storage/lwlock.h"
++#include "storage/ipc.h"
++#include "storage/shmem.h"
++#include "port/atomics.h"
++#include "utils/rel.h"
+ #include "utils/float.h"
+ #include "utils/guc.h"
+ #include "utils/relcache.h"
+@@ -33,6 +37,118 @@
+ };
+ 
+ int			hnsw_ef_search;
++int			hnsw_drnav_repair = 1;
++bool		hnsw_drnav_notes = false;
++int			hnsw_drnav_payg = 0;
++bool		hnsw_drnav_addonly = false;
++bool		hnsw_drnav_payg_random = false;
++bool		hnsw_drnav_payg_blockorder = false;
++int			hnsw_drnav_payg_decay = 0;
++bool		drnav_in_vacuum = false;
++
++/* drnav notes: hashed counters in shared memory (collisions only over-count) */
++#define DRNAV_SLOTS (1 << 22)
++static pg_atomic_uint32 *drnav_counts = NULL;
++static shmem_request_hook_type drnav_prev_request = NULL;
++static shmem_startup_hook_type drnav_prev_startup = NULL;
++
++static void
++DrnavShmemRequest(void)
++{
++	if (drnav_prev_request)
++		drnav_prev_request();
++	RequestAddinShmemSpace(sizeof(pg_atomic_uint32) * DRNAV_SLOTS);
++}
++
++static void
++DrnavShmemStartup(void)
++{
++	bool		found;
++
++	if (drnav_prev_startup)
++		drnav_prev_startup();
++	LWLockAcquire(AddinShmemInitLock, LW_EXCLUSIVE);
++	drnav_counts = ShmemInitStruct("drnav notes", sizeof(pg_atomic_uint32) * DRNAV_SLOTS, &found);
++	if (!found)
++		for (int i = 0; i < DRNAV_SLOTS; i++)
++			pg_atomic_init_u32(&drnav_counts[i], 0);
++	LWLockRelease(AddinShmemInitLock);
++}
++
++static inline uint32
++DrnavSlot(Relation index, BlockNumber blkno, OffsetNumber offno)
++{
++	uint64		k = ((uint64) blkno << 16) | offno;
++
++	k ^= (uint64) RelationGetRelid(index) << 40;
++	k ^= k >> 33;
++	k *= UINT64CONST(0xff51afd7ed558ccd);
++	k ^= k >> 33;
++	k *= UINT64CONST(0xc4ceb9fe1a85ec53);
++	k ^= k >> 33;
++	return (uint32) (k & (DRNAV_SLOTS - 1));
++}
++
++bool
++DrnavNotesReady(void)
++{
++	return drnav_counts != NULL;
++}
++
++void
++DrnavNote(Relation index, BlockNumber blkno, OffsetNumber offno)
++{
++	if (drnav_counts != NULL && hnsw_drnav_notes && !drnav_in_vacuum)
++		pg_atomic_fetch_add_u32(&drnav_counts[DrnavSlot(index, blkno, offno)], 1);
++}
++
++uint32
++DrnavCount(Relation index, BlockNumber blkno, OffsetNumber offno)
++{
++	if (drnav_counts == NULL)
++		return 0;
++	return pg_atomic_read_u32(&drnav_counts[DrnavSlot(index, blkno, offno)]);
++}
++
++/* read one element's notes and clear (mode 0), halve (1) or keep (2) them */
++uint32
++DrnavTakeNote(Relation index, BlockNumber blkno, OffsetNumber offno, int mode)
++{
++	pg_atomic_uint32 *c;
++	uint32		v;
++
++	if (drnav_counts == NULL)
++		return 0;
++	c = &drnav_counts[DrnavSlot(index, blkno, offno)];
++	if (mode == 2)
++		return pg_atomic_read_u32(c);
++	v = pg_atomic_exchange_u32(c, 0);
++	if (mode == 1 && v > 1)
++		pg_atomic_fetch_add_u32(c, v / 2);
++	return v;
++}
++
++/* 0 = clear, 1 = halve (all indexes: not used by VACUUM) */
++void
++DrnavDecayNotes(int mode)
++{
++	if (drnav_counts == NULL)
++		return;
++	for (int i = 0; i < DRNAV_SLOTS; i++)
++	{
++		uint32		v = pg_atomic_read_u32(&drnav_counts[i]);
++
++		if (v != 0)
++			pg_atomic_write_u32(&drnav_counts[i], mode == 1 ? v / 2 : 0);
++	}
++}
++
++int			hnsw_drnav_repair_min = 1;
++int			hnsw_drnav_repair_ef = 0;
++int			hnsw_drnav_backlinks = 1;
++int			hnsw_drnav_expand = 1;
++int			hnsw_drnav_min_pool = 0;
++int			hnsw_drnav_min_live = 0;
+ int			hnsw_iterative_scan;
+ int			hnsw_max_scan_tuples;
+ double		hnsw_scan_mem_multiplier;
+@@ -83,6 +199,13 @@
+ {
+ 	if (!process_shared_preload_libraries_in_progress)
+ 		HnswInitLockTranche();
++	else
++	{
++		drnav_prev_request = shmem_request_hook;
++		shmem_request_hook = DrnavShmemRequest;
++		drnav_prev_startup = shmem_startup_hook;
++		shmem_startup_hook = DrnavShmemStartup;
++	}
+ 
+ 	hnsw_relopt_kind = add_reloption_kind();
+ 	add_int_reloption(hnsw_relopt_kind, "m", "Max number of connections",
+@@ -94,6 +217,34 @@
+ 							"Valid range is 1..1000.", &hnsw_ef_search,
+ 							HNSW_DEFAULT_EF_SEARCH, HNSW_MIN_EF_SEARCH, HNSW_MAX_EF_SEARCH, PGC_USERSET, 0, NULL, NULL, NULL);
+ 
++	DefineCustomIntVariable("hnsw.drnav_repair", "VACUUM repair policy (drnav experiment)",
++							"0 = drop deleted links only, 1 = stock repair, 2 = repair if >= hnsw.drnav_repair_min neighbours deleted else drop, 3 = 2-hop patch, 4 = repair if >= min else 2-hop patch, 5 = local repair, 6 = local repair if >= min else drop, 7 = local repair if >= min else 2-hop patch",
++							&hnsw_drnav_repair, 1, 0, 7, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomIntVariable("hnsw.drnav_repair_min", "Threshold for hnsw.drnav_repair = 2 and 4",
++							NULL, &hnsw_drnav_repair_min, 1, 1, 1000, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomIntVariable("hnsw.drnav_repair_ef", "ef of VACUUM repair searches (0 = ef_construction)",
++							NULL, &hnsw_drnav_repair_ef, 0, 0, 1000, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomIntVariable("hnsw.drnav_backlinks", "VACUUM repair also updates the new neighbours (stock = 1, 2 = only neighbours that were not linked before)",
++							NULL, &hnsw_drnav_backlinks, 1, 0, 2, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomIntVariable("hnsw.drnav_expand", "Local repair also takes neighbours of surviving neighbours (0 = never, 1 = when the pool is smaller than the layer, 2 = always)",
++							NULL, &hnsw_drnav_expand, 1, 0, 2, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomIntVariable("hnsw.drnav_min_pool", "Local repair falls back to a search when its layer 0 pool is smaller than this",
++							NULL, &hnsw_drnav_min_pool, 0, 0, 1000, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomIntVariable("hnsw.drnav_min_live", "Local repair falls back to a search when fewer than this percent of the deleted neighbours' layer 0 links survive",
++							NULL, &hnsw_drnav_min_live, 0, 0, 100, PGC_USERSET, 0, NULL, NULL, NULL);
++
++	DefineCustomBoolVariable("hnsw.drnav_notes", "Searches and inserts count the layer 0 elements they expand (needs shared_preload_libraries = vector)",
++							 NULL, &hnsw_drnav_notes, false, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomIntVariable("hnsw.drnav_payg", "Pay-as-you-go VACUUM: repair the most-noted damaged/ledger elements, this percent of the newly damaged count; cut the rest (0 = off)",
++							NULL, &hnsw_drnav_payg, 0, 0, 1000, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomBoolVariable("hnsw.drnav_addonly", "VACUUM repair keeps surviving links and fills free slots",
++							 NULL, &hnsw_drnav_addonly, false, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomBoolVariable("hnsw.drnav_payg_random", "Pay-as-you-go picks damaged/ledger elements in random order instead of by notes (matched-budget control)",
++							 NULL, &hnsw_drnav_payg_random, false, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomBoolVariable("hnsw.drnav_payg_blockorder", "Pay-as-you-go processes the chosen repairs and the cuts each in index block order",
++							 NULL, &hnsw_drnav_payg_blockorder, false, PGC_USERSET, 0, NULL, NULL, NULL);
++	DefineCustomIntVariable("hnsw.drnav_payg_decay", "After a pay-as-you-go VACUUM: 0 = clear notes, 1 = halve, 2 = keep",
++							NULL, &hnsw_drnav_payg_decay, 0, 0, 2, PGC_USERSET, 0, NULL, NULL, NULL);
+ 	DefineCustomEnumVariable("hnsw.iterative_scan", "Sets the mode for iterative scans",
+ 							 NULL, &hnsw_iterative_scan,
+ 							 HNSW_ITERATIVE_SCAN_OFF, hnsw_iterative_scan_options, PGC_USERSET, 0, NULL, NULL, NULL);
+diff -ruN src/hnsw.h server-final-src/src/hnsw.h
+--- src/hnsw.h	2026-10-01 19:26:23.000000000 +0200
++++ server-final-src/src/hnsw.h	2026-12-17 21:59:58.000000000 +0100
+@@ -153,6 +153,26 @@
+ 
+ /* Variables */
+ extern int	hnsw_ef_search;
++extern int	hnsw_drnav_repair;
++extern bool hnsw_drnav_notes;
++extern int	hnsw_drnav_payg;
++extern bool hnsw_drnav_addonly;
++extern bool hnsw_drnav_payg_random;
++extern bool hnsw_drnav_payg_blockorder;
++extern int	hnsw_drnav_payg_decay;
++extern bool drnav_in_vacuum;
++void		DrnavNote(Relation index, BlockNumber blkno, OffsetNumber offno);
++uint32		DrnavCount(Relation index, BlockNumber blkno, OffsetNumber offno);
++void		DrnavDecayNotes(int mode);
++uint32		DrnavTakeNote(Relation index, BlockNumber blkno, OffsetNumber offno, int mode);
++bool		DrnavNotesReady(void);
++#define DRNAV_LEDGER_FLAG 0x4C47
++extern int	hnsw_drnav_repair_min;
++extern int	hnsw_drnav_repair_ef;
++extern int	hnsw_drnav_backlinks;
++extern int	hnsw_drnav_expand;
++extern int	hnsw_drnav_min_pool;
++extern int	hnsw_drnav_min_live;
+ extern int	hnsw_iterative_scan;
+ extern int	hnsw_max_scan_tuples;
+ extern double hnsw_scan_mem_multiplier;
+@@ -483,6 +503,7 @@
+ bool		HnswFormIndexValue(Datum *out, Datum *values, bool *isnull, const HnswTypeInfo * typeInfo, HnswSupport * support);
+ void		HnswSetElementTuple(char *base, HnswElementTuple etup, HnswElement element);
+ void		HnswUpdateConnection(char *base, HnswNeighborArray * neighbors, HnswElement newElement, float distance, int lm, int *updateIdx, Relation index, HnswSupport * support);
++List	   *DrnavSelectNeighbors(char *base, List *c, int lm, HnswSupport * support);
+ bool		HnswLoadNeighborTids(HnswElement element, ItemPointerData *indextids, Relation index, int m, int lm, int lc);
+ void		HnswInitLockTranche(void);
+ void		HnswCheckDim(int expected, const HnswTypeInfo * typeInfo, Oid collation, Datum value);
+diff -ruN src/hnswutils.c server-final-src/src/hnswutils.c
+--- src/hnswutils.c	2026-10-01 19:26:23.000000000 +0200
++++ server-final-src/src/hnswutils.c	2026-12-17 04:03:07.000000000 +0100
+@@ -902,7 +902,11 @@
+ 		if (inMemory)
+ 			HnswLoadUnvisitedFromMemory(base, cElement, unvisited, &unvisitedLength, v, lc, localNeighborhood, neighborhoodSize);
+ 		else
++		{
+ 			HnswLoadUnvisitedFromDisk(cElement, unvisited, &unvisitedLength, v, index, m, lm, lc);
++			if (lc == 0 && hnsw_drnav_notes)
++				DrnavNote(index, cElement->blkno, cElement->offno);
++		}
+ 
+ 		/* OK to count elements instead of tuples */
+ 		if (tuples != NULL)
+@@ -1168,6 +1172,17 @@
+ }
+ 
+ /*
++ * drnav: neighbour selection on a candidate list built outside a graph search
++ */
++List *
++DrnavSelectNeighbors(char *base, List *c, int lm, HnswSupport * support)
++{
++	bool		closerSet = false;
++
++	return SelectNeighbors(base, c, lm, support, &closerSet, NULL, NULL, true);
++}
++
++/*
+  * Add connections
+  */
+ static void
+diff -ruN src/hnswvacuum.c server-final-src/src/hnswvacuum.c
+--- src/hnswvacuum.c	2026-10-01 19:26:23.000000000 +0200
++++ server-final-src/src/hnswvacuum.c	2026-12-17 21:59:58.000000000 +0100
+@@ -219,6 +219,464 @@
+ 	return needsUpdated;
+ }
+ 
++static long drnav_repaired = 0;
++static long drnav_pruned = 0;
++
++/*
++ * drnav: number of neighbour slots (all layers) pointing at elements being deleted
++ */
++static int
++DrnavCountDeleted(HnswVacuumState * vacuumstate, HnswElement element)
++{
++	Buffer		buf;
++	Page		page;
++	HnswNeighborTuple ntup;
++	int			nd = 0;
++
++	buf = ReadBufferExtended(vacuumstate->index, MAIN_FORKNUM, element->neighborPage, RBM_NORMAL, vacuumstate->bas);
++	LockBuffer(buf, BUFFER_LOCK_SHARE);
++	page = BufferGetPage(buf);
++	ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
++	for (int i = 0; i < ntup->count; i++)
++	{
++		ItemPointer indextid = &ntup->indextids[i];
++
++		if (ItemPointerIsValid(indextid) && DeletingElement(vacuumstate->deleting, indextid))
++			nd++;
++	}
++	UnlockReleaseBuffer(buf);
++	return nd;
++}
++
++/*
++ * drnav: drop links to deleted elements without searching for replacements,
++ * compacting each layer so the valid ids stay in front (scans stop at the first
++ * invalid slot)
++ */
++static void
++DrnavPrune(HnswVacuumState * vacuumstate, HnswElement element)
++{
++	Buffer		buf;
++	Page		page;
++	GenericXLogState *state;
++	HnswNeighborTuple ntup;
++	int			m = vacuumstate->m;
++
++	buf = ReadBufferExtended(vacuumstate->index, MAIN_FORKNUM, element->neighborPage, RBM_NORMAL, vacuumstate->bas);
++	LockBuffer(buf, BUFFER_LOCK_EXCLUSIVE);
++	state = GenericXLogStart(vacuumstate->index);
++	page = GenericXLogRegisterBuffer(state, buf, 0);
++	ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
++	for (int lc = element->level; lc >= 0; lc--)
++	{
++		int			lm = HnswGetLayerM(m, lc);
++		int			start = (element->level - lc) * m;
++		int			w = 0;
++
++		for (int i = 0; i < lm; i++)
++		{
++			ItemPointerData t = ntup->indextids[start + i];
++
++			if (!ItemPointerIsValid(&t) || DeletingElement(vacuumstate->deleting, &t))
++				continue;
++			ntup->indextids[start + w++] = t;
++		}
++		for (; w < lm; w++)
++			ItemPointerSetInvalid(&ntup->indextids[start + w]);
++	}
++	GenericXLogFinish(state);
++	UnlockReleaseBuffer(buf);
++}
++
++/*
++ * drnav: read an element tuple; false if it is already deleted
++ */
++static bool
++DrnavReadElement(HnswVacuumState * vacuumstate, ItemPointer tid, HnswQuery * q, double *distance,
++				 ItemPointerData *neighbortid, int *level)
++{
++	Buffer		buf;
++	Page		page;
++	HnswElementTuple etup;
++	bool		ok;
++
++	buf = ReadBufferExtended(vacuumstate->index, MAIN_FORKNUM, ItemPointerGetBlockNumber(tid), RBM_NORMAL, vacuumstate->bas);
++	LockBuffer(buf, BUFFER_LOCK_SHARE);
++	page = BufferGetPage(buf);
++	etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, ItemPointerGetOffsetNumber(tid)));
++	ok = HnswIsElementTuple(etup) && !etup->deleted;
++	if (ok)
++	{
++		if (q != NULL)
++			*distance = DatumGetFloat8(FunctionCall2Coll(vacuumstate->support.procinfo, vacuumstate->support.collation,
++														 q->value, PointerGetDatum(&etup->data)));
++		if (neighbortid != NULL)
++			*neighbortid = etup->neighbortid;
++		if (level != NULL)
++			*level = etup->level;
++	}
++	UnlockReleaseBuffer(buf);
++	return ok;
++}
++
++/*
++ * drnav: drop links to deleted elements and refill the vacated slots of each layer
++ * with the closest surviving neighbours of those deleted elements (no graph search)
++ */
++static long drnav_filled = 0;
++
++#define DRNAV_FAR 1e300
++
++static void
++DrnavPatch(HnswVacuumState * vacuumstate, HnswElement element)
++{
++	char	   *base = NULL;
++	int			m = vacuumstate->m;
++	int			total = (element->level + 2) * m;
++	ItemPointerData *old = palloc(sizeof(ItemPointerData) * total);
++	ItemPointerData *add = palloc(sizeof(ItemPointerData) * total);
++	int		   *nadd = palloc0(sizeof(int) * (element->level + 1));
++	ItemPointerData self;
++	HnswQuery	q;
++	Buffer		buf;
++	Page		page;
++	GenericXLogState *state;
++	HnswNeighborTuple ntup;
++	int			count;
++
++	ItemPointerSet(&self, element->blkno, element->offno);
++	q.value = HnswGetValue(base, element);
++
++	buf = ReadBufferExtended(vacuumstate->index, MAIN_FORKNUM, element->neighborPage, RBM_NORMAL, vacuumstate->bas);
++	LockBuffer(buf, BUFFER_LOCK_SHARE);
++	page = BufferGetPage(buf);
++	ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
++	count = Min(ntup->count, total);
++	memcpy(old, ntup->indextids, sizeof(ItemPointerData) * count);
++	UnlockReleaseBuffer(buf);
++
++	for (int lc = element->level; lc >= 0; lc--)
++	{
++		int			lm = HnswGetLayerM(m, lc);
++		int			start = (element->level - lc) * m;
++		int			nkeep = 0;
++		int			ncand = 0;
++		int			maxc = lm * lm;
++		ItemPointerData *cand;
++		double	   *cdist;
++
++		if (start + lm > count)
++			continue;
++		for (int i = 0; i < lm; i++)
++			if (ItemPointerIsValid(&old[start + i]) && !DeletingElement(vacuumstate->deleting, &old[start + i]))
++				nkeep++;
++		if (nkeep == lm)
++			continue;
++
++		cand = palloc(sizeof(ItemPointerData) * maxc);
++		cdist = palloc(sizeof(double) * maxc);
++		for (int i = 0; i < lm; i++)
++		{
++			ItemPointer x = &old[start + i];
++			ItemPointerData xn;
++			int			xlevel;
++			int			xstart;
++			HnswNeighborTuple xntup;
++
++			if (!ItemPointerIsValid(x) || !DeletingElement(vacuumstate->deleting, x))
++				continue;
++			if (!DrnavReadElement(vacuumstate, x, NULL, NULL, &xn, &xlevel) || xlevel < lc)
++				continue;
++
++			xstart = (xlevel - lc) * m;
++			buf = ReadBufferExtended(vacuumstate->index, MAIN_FORKNUM, ItemPointerGetBlockNumber(&xn), RBM_NORMAL, vacuumstate->bas);
++			LockBuffer(buf, BUFFER_LOCK_SHARE);
++			page = BufferGetPage(buf);
++			xntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, ItemPointerGetOffsetNumber(&xn)));
++			for (int j = 0; j < lm && xstart + j < xntup->count && ncand < maxc; j++)
++			{
++				ItemPointerData t = xntup->indextids[xstart + j];
++				bool		dup = false;
++
++				if (!ItemPointerIsValid(&t) || DeletingElement(vacuumstate->deleting, &t) || ItemPointerEquals(&t, &self))
++					continue;
++				for (int k = 0; k < lm && !dup; k++)
++					dup = ItemPointerEquals(&t, &old[start + k]);
++				for (int k = 0; k < ncand && !dup; k++)
++					dup = ItemPointerEquals(&t, &cand[k]);
++				if (!dup)
++					cand[ncand++] = t;
++			}
++			UnlockReleaseBuffer(buf);
++		}
++
++		for (int c = 0; c < ncand; c++)
++			if (!DrnavReadElement(vacuumstate, &cand[c], &q, &cdist[c], NULL, NULL))
++				cdist[c] = DRNAV_FAR;
++
++		/* closest candidates first, as many as there are vacated slots */
++		for (int k = 0; k < lm - nkeep && k < ncand; k++)
++		{
++			int			best = k;
++
++			for (int c = k + 1; c < ncand; c++)
++				if (cdist[c] < cdist[best])
++					best = c;
++			if (cdist[best] == DRNAV_FAR)
++				break;
++			add[start + k] = cand[best];
++			cand[best] = cand[k];
++			cdist[best] = cdist[k];
++			nadd[lc]++;
++		}
++	}
++
++	buf = ReadBufferExtended(vacuumstate->index, MAIN_FORKNUM, element->neighborPage, RBM_NORMAL, vacuumstate->bas);
++	LockBuffer(buf, BUFFER_LOCK_EXCLUSIVE);
++	state = GenericXLogStart(vacuumstate->index);
++	page = GenericXLogRegisterBuffer(state, buf, 0);
++	ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
++	for (int lc = element->level; lc >= 0; lc--)
++	{
++		int			lm = HnswGetLayerM(m, lc);
++		int			start = (element->level - lc) * m;
++		int			w = 0;
++
++		if (start + lm > ntup->count)
++			continue;
++		for (int i = 0; i < lm; i++)
++		{
++			ItemPointerData t = ntup->indextids[start + i];
++
++			if (!ItemPointerIsValid(&t) || DeletingElement(vacuumstate->deleting, &t))
++				continue;
++			ntup->indextids[start + w++] = t;
++		}
++		for (int k = 0; k < nadd[lc] && w < lm; k++)
++		{
++			ntup->indextids[start + w++] = add[start + k];
++			drnav_filled++;
++		}
++		for (; w < lm; w++)
++			ItemPointerSetInvalid(&ntup->indextids[start + w]);
++	}
++	GenericXLogFinish(state);
++	UnlockReleaseBuffer(buf);
++}
++
++static long drnav_local = 0;
++static long drnav_fallback = 0;
++
++/*
++ * drnav: load an element for the local repair; NULL if already deleted. Elements
++ * being deleted by this vacuum come back with heaptidsLength 0.
++ */
++static HnswElement
++DrnavLoadElement(HnswVacuumState * vacuumstate, ItemPointer tid, HnswQuery * q, float *distance)
++{
++	char	   *base = NULL;
++	Buffer		buf;
++	Page		page;
++	HnswElementTuple etup;
++	HnswElement e = NULL;
++
++	buf = ReadBufferExtended(vacuumstate->index, MAIN_FORKNUM, ItemPointerGetBlockNumber(tid), RBM_NORMAL, vacuumstate->bas);
++	LockBuffer(buf, BUFFER_LOCK_SHARE);
++	page = BufferGetPage(buf);
++	etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, ItemPointerGetOffsetNumber(tid)));
++	if (HnswIsElementTuple(etup) && !etup->deleted)
++	{
++		e = HnswInitElementFromBlock(ItemPointerGetBlockNumber(tid), ItemPointerGetOffsetNumber(tid));
++		HnswLoadElementFromTuple(e, etup, true, q != NULL);
++		if (q != NULL)
++			*distance = DatumGetFloat8(FunctionCall2Coll(vacuumstate->support.procinfo, vacuumstate->support.collation,
++														 q->value, HnswGetValue(base, e)));
++	}
++	UnlockReleaseBuffer(buf);
++	return e;
++}
++
++/*
++ * drnav: add the unseen, surviving tids to the candidate pool
++ */
++static List *
++DrnavAddCandidates(HnswVacuumState * vacuumstate, List *c, List **live, List **dead, ItemPointerData *tids, int n,
++				   tidhash_hash * seen, HnswQuery * q)
++{
++	char	   *base = NULL;
++
++	for (int i = 0; i < n; i++)
++	{
++		HnswElement e;
++		HnswCandidate *hc;
++		float		distance;
++		bool		found;
++
++		if (!ItemPointerIsValid(&tids[i]))
++			continue;
++		tidhash_insert(seen, tids[i], &found);
++		if (found)
++			continue;
++		if (DeletingElement(vacuumstate->deleting, &tids[i]))
++		{
++			if (dead != NULL && (e = DrnavLoadElement(vacuumstate, &tids[i], NULL, NULL)) != NULL)
++				*dead = lappend(*dead, e);
++			continue;
++		}
++		e = DrnavLoadElement(vacuumstate, &tids[i], q, &distance);
++		if (e == NULL || e->heaptidsLength == 0)
++			continue;
++		hc = palloc_object(HnswCandidate);
++		HnswPtrStore(base, hc->element, e);
++		hc->distance = distance;
++		c = lappend(c, hc);
++		if (live != NULL)
++			*live = lappend(*live, e);
++	}
++	return c;
++}
++
++/*
++ * drnav: find new neighbours without a graph search. Per layer the pool holds
++ * the surviving neighbours, the neighbours of the deleted neighbours and, if
++ * hnsw.drnav_expand asks for it, the neighbours of the surviving neighbours;
++ * pgvector's own selection then picks from the pool. Returns false (nothing
++ * added) when the layer 0 pool is smaller than hnsw.drnav_min_pool, or when
++ * less than hnsw.drnav_min_live percent of the deleted neighbours' layer 0
++ * links survive (the deletion wiped out the area, so there is little to borrow).
++ */
++static bool
++DrnavFindLocalNeighbors(HnswVacuumState * vacuumstate, HnswElement element)
++{
++	char	   *base = NULL;
++	Relation	index = vacuumstate->index;
++	int			m = vacuumstate->m;
++	int			total = (element->level + 2) * m;
++	ItemPointerData *own = palloc0(sizeof(ItemPointerData) * total);
++	ItemPointerData *tids = palloc(sizeof(ItemPointerData) * m * 2);
++	List	  **pools = palloc0(sizeof(List *) * (element->level + 1));
++	ItemPointerData self;
++	HnswQuery	q;
++	Buffer		buf;
++	Page		page;
++	HnswNeighborTuple ntup;
++	int			count;
++	int			hops = 0;
++	int			deadHops = 0;
++
++	ItemPointerSet(&self, element->blkno, element->offno);
++	q.value = HnswGetValue(base, element);
++
++	buf = ReadBufferExtended(index, MAIN_FORKNUM, element->neighborPage, RBM_NORMAL, vacuumstate->bas);
++	LockBuffer(buf, BUFFER_LOCK_SHARE);
++	page = BufferGetPage(buf);
++	ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
++	count = Min(ntup->count, total);
++	memcpy(own, ntup->indextids, sizeof(ItemPointerData) * count);
++	UnlockReleaseBuffer(buf);
++
++	for (int lc = element->level; lc >= 0; lc--)
++	{
++		int			lm = HnswGetLayerM(m, lc);
++		int			start = (element->level - lc) * m;
++		tidhash_hash *seen = tidhash_create(CurrentMemoryContext, lm * lm * 2, NULL);
++		List	   *c = NIL;
++		List	   *live = NIL;
++		List	   *dead = NIL;
++		ListCell   *lc2;
++		bool		found;
++
++		if (start + lm > count)
++			continue;
++		tidhash_insert(seen, self, &found);
++		c = DrnavAddCandidates(vacuumstate, c, &live, &dead, own + start, lm, seen, &q);
++
++		foreach(lc2, dead)
++		{
++			HnswElement x = lfirst(lc2);
++
++			if (x->level >= lc && HnswLoadNeighborTids(x, tids, index, m, lm, lc))
++			{
++				/* how much of the deleted neighbour's neighbourhood was deleted with it */
++				for (int i = 0; lc == 0 && i < lm; i++)
++				{
++					if (!ItemPointerIsValid(&tids[i]) || ItemPointerEquals(&tids[i], &self))
++						continue;
++					hops++;
++					if (DeletingElement(vacuumstate->deleting, &tids[i]))
++						deadHops++;
++				}
++				c = DrnavAddCandidates(vacuumstate, c, NULL, NULL, tids, lm, seen, &q);
++			}
++		}
++
++		if (hnsw_drnav_expand == 2 || (hnsw_drnav_expand == 1 && list_length(c) < lm))
++		{
++			foreach(lc2, live)
++			{
++				HnswElement y = lfirst(lc2);
++
++				if (y->level >= lc && HnswLoadNeighborTids(y, tids, index, m, lm, lc))
++					c = DrnavAddCandidates(vacuumstate, c, NULL, NULL, tids, lm, seen, &q);
++			}
++		}
++
++		tidhash_destroy(seen);
++		pools[lc] = c;
++	}
++
++	if (pools[0] == NIL || list_length(pools[0]) < hnsw_drnav_min_pool)
++		return false;
++	if (hnsw_drnav_min_live > 0 && hops > 0 && 100 * (hops - deadHops) < hnsw_drnav_min_live * hops)
++		return false;
++
++	for (int lc = element->level; lc >= 0; lc--)
++	{
++		HnswNeighborArray *a = HnswGetNeighbors(base, element, lc);
++		List	   *neighbors;
++		ListCell   *lc2;
++
++		if (pools[lc] == NIL)
++			continue;
++		neighbors = DrnavSelectNeighbors(base, pools[lc], HnswGetLayerM(m, lc), &vacuumstate->support);
++		foreach(lc2, neighbors)
++			a->items[a->length++] = *((HnswCandidate *) lfirst(lc2));
++	}
++	return true;
++}
++
++/*
++ * drnav: keep only the neighbours the element did not link to before, so the
++ * back-link pass skips links that already existed
++ */
++static void
++DrnavKeepNewLinks(HnswElement element, ItemPointerData *old, int count, int m)
++{
++	char	   *base = NULL;
++
++	for (int lc = element->level; lc >= 0; lc--)
++	{
++		HnswNeighborArray *a = HnswGetNeighbors(base, element, lc);
++		int			lm = HnswGetLayerM(m, lc);
++		int			start = (element->level - lc) * m;
++		int			w = 0;
++
++		for (int i = 0; i < a->length; i++)
++		{
++			HnswElement e = HnswPtrAccess(base, a->items[i].element);
++			bool		known = false;
++
++			for (int k = 0; k < lm && start + k < count && !known; k++)
++				known = ItemPointerIsValid(&old[start + k]) &&
++					ItemPointerGetBlockNumber(&old[start + k]) == e->blkno &&
++					ItemPointerGetOffsetNumber(&old[start + k]) == e->offno;
++			if (!known)
++				a->items[w++] = a->items[i];
++		}
++		a->length = w;
++	}
++}
++
+ /*
+  * Repair graph for a single element
+  */
+@@ -231,11 +689,13 @@
+ 	Page		page;
+ 	GenericXLogState *state;
+ 	int			m = vacuumstate->m;
+-	int			efConstruction = vacuumstate->efConstruction;
++	int			efConstruction = hnsw_drnav_repair_ef > 0 ? hnsw_drnav_repair_ef : vacuumstate->efConstruction;
+ 	BufferAccessStrategy bas = vacuumstate->bas;
+ 	HnswNeighborTuple ntup = vacuumstate->ntup;
+ 	Size		ntupSize = HNSW_NEIGHBOR_TUPLE_SIZE(element->level, m);
+ 	char	   *base = NULL;
++	ItemPointerData *drnavOld = NULL;
++	int			drnavOldCount = 0;
+ 
+ 	/* Skip if element is entry point */
+ 	if (entryPoint != NULL && element->blkno == entryPoint->blkno && element->offno == entryPoint->offno)
+@@ -246,7 +706,17 @@
+ 	element->heaptidsLength = 0;
+ 
+ 	/* Find neighbors for element, skipping itself */
+-	HnswFindElementNeighbors(base, element, entryPoint, index, support, m, efConstruction, true);
++	if (hnsw_drnav_repair >= 5 && DrnavFindLocalNeighbors(vacuumstate, element))
++		drnav_local++;
++	else
++	{
++		if (hnsw_drnav_repair >= 5)
++		{
++			HnswInitNeighbors(base, element, m, NULL);
++			drnav_fallback++;
++		}
++		HnswFindElementNeighbors(base, element, entryPoint, index, support, m, efConstruction, true);
++	}
+ 
+ 	/* Zero memory for each element */
+ 	MemSet(ntup, 0, HNSW_TUPLE_ALLOC_SIZE);
+@@ -261,6 +731,61 @@
+ 	state = GenericXLogStart(index);
+ 	page = GenericXLogRegisterBuffer(state, buf, 0);
+ 
++	if (hnsw_drnav_backlinks == 2)
++	{
++		HnswNeighborTuple oldtup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
++
++		drnavOldCount = Min(oldtup->count, (element->level + 2) * m);
++		drnavOld = palloc(sizeof(ItemPointerData) * Max(drnavOldCount, 1));
++		memcpy(drnavOld, oldtup->indextids, sizeof(ItemPointerData) * drnavOldCount);
++	}
++
++	if (hnsw_drnav_addonly)
++	{
++		HnswNeighborTuple oldtup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
++		int			ocount = Min(oldtup->count, ntup->count);
++		ItemPointerData *merged = palloc(sizeof(ItemPointerData) * Max(ntup->count, 1));
++		ItemPointerData self;
++
++		ItemPointerSet(&self, element->blkno, element->offno);
++		if (drnavOld == NULL)
++		{
++			drnavOldCount = ocount;
++			drnavOld = palloc(sizeof(ItemPointerData) * Max(ocount, 1));
++			memcpy(drnavOld, oldtup->indextids, sizeof(ItemPointerData) * ocount);
++		}
++		memcpy(merged, ntup->indextids, sizeof(ItemPointerData) * ntup->count);
++		for (int lc = element->level; lc >= 0; lc--)
++		{
++			int			lm = HnswGetLayerM(m, lc);
++			int			start = (element->level - lc) * m;
++			int			w = 0;
++
++			if (start + lm > ocount)
++				continue;
++			for (int i = 0; i < lm; i++)
++			{
++				ItemPointerData t = oldtup->indextids[start + i];
++
++				if (ItemPointerIsValid(&t) && !DeletingElement(vacuumstate->deleting, &t))
++					merged[start + w++] = t;
++			}
++			for (int i = 0; i < lm && w < lm; i++)
++			{
++				ItemPointerData t = ntup->indextids[start + i];
++				bool		dup = !ItemPointerIsValid(&t) || ItemPointerEquals(&t, &self);
++
++				for (int k = 0; k < w && !dup; k++)
++					dup = ItemPointerEquals(&t, &merged[start + k]);
++				if (!dup)
++					merged[start + w++] = t;
++			}
++			for (; w < lm; w++)
++				ItemPointerSetInvalid(&merged[start + w]);
++		}
++		memcpy(ntup->indextids, merged, sizeof(ItemPointerData) * ntup->count);
++	}
++
+ 	/* Overwrite tuple */
+ 	if (!PageIndexTupleOverwrite(page, element->neighborOffno, (Item) ntup, ntupSize))
+ 		elog(ERROR, "failed to add index item to \"%s\"", RelationGetRelationName(index));
+@@ -270,7 +795,10 @@
+ 	UnlockReleaseBuffer(buf);
+ 
+ 	/* Update neighbors */
+-	HnswUpdateNeighborsOnDisk(index, support, element, m, false);
++	if (drnavOld != NULL)
++		DrnavKeepNewLinks(element, drnavOld, drnavOldCount, m);
++	if (hnsw_drnav_backlinks)
++		HnswUpdateNeighborsOnDisk(index, support, element, m, false);
+ }
+ 
+ /*
+@@ -373,6 +901,258 @@
+ }
+ 
+ /*
++ * drnav: set the ledger flag of an element tuple (WAL-logged)
++ */
++static void
++DrnavSetLedger(HnswVacuumState * vacuumstate, BlockNumber blkno, OffsetNumber offno, uint16 value)
++{
++	Buffer		buf;
++	Page		page;
++	GenericXLogState *state;
++	HnswElementTuple etup;
++
++	buf = ReadBufferExtended(vacuumstate->index, MAIN_FORKNUM, blkno, RBM_NORMAL, vacuumstate->bas);
++	LockBuffer(buf, BUFFER_LOCK_EXCLUSIVE);
++	state = GenericXLogStart(vacuumstate->index);
++	page = GenericXLogRegisterBuffer(state, buf, 0);
++	etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, offno));
++	if (HnswIsElementTuple(etup) && !etup->deleted)
++		etup->unused = value;
++	GenericXLogFinish(state);
++	UnlockReleaseBuffer(buf);
++}
++
++typedef struct DrnavItem
++{
++	BlockNumber blkno;
++	OffsetNumber offno;
++	bool		isnew;
++	bool		ledger;
++	uint32		count;
++}			DrnavItem;
++
++static int
++DrnavItemCmp(const void *a, const void *b)
++{
++	const DrnavItem *x = a;
++	const DrnavItem *y = b;
++
++	if (x->count != y->count)
++		return x->count > y->count ? -1 : 1;
++	if (x->blkno != y->blkno)
++		return x->blkno < y->blkno ? -1 : 1;
++	return x->offno < y->offno ? -1 : (x->offno > y->offno ? 1 : 0);
++}
++
++static int
++DrnavItemBlkCmp(const void *a, const void *b)
++{
++	const DrnavItem *x = a;
++	const DrnavItem *y = b;
++
++	if (x->blkno != y->blkno)
++		return x->blkno < y->blkno ? -1 : 1;
++	return x->offno < y->offno ? -1 : (x->offno > y->offno ? 1 : 0);
++}
++
++/*
++ * drnav: load one element (with its vector) for repair; NULL if gone
++ */
++static HnswElement
++DrnavLoadForRepair(HnswVacuumState * vacuumstate, BlockNumber blkno, OffsetNumber offno)
++{
++	Buffer		buf;
++	Page		page;
++	HnswElementTuple etup;
++	HnswElement element = NULL;
++
++	buf = ReadBufferExtended(vacuumstate->index, MAIN_FORKNUM, blkno, RBM_NORMAL, vacuumstate->bas);
++	LockBuffer(buf, BUFFER_LOCK_SHARE);
++	page = BufferGetPage(buf);
++	etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, offno));
++	if (HnswIsElementTuple(etup) && !etup->deleted && ItemPointerIsValid(&etup->heaptids[0]))
++	{
++		element = HnswInitElementFromBlock(blkno, offno);
++		HnswLoadElementFromTuple(element, etup, false, true);
++	}
++	UnlockReleaseBuffer(buf);
++	return element;
++}
++
++/*
++ * drnav: pay-as-you-go repair. Pass 1 lists newly damaged elements and the
++ * ledger with their note counts; pass 2 repairs the most-noted within the
++ * budget and cuts (and flags) the rest of the new damage.
++ */
++static void
++DrnavPaygRepairGraph(HnswVacuumState * vacuumstate)
++{
++	Relation	index = vacuumstate->index;
++	BlockNumber blkno = HNSW_HEAD_BLKNO;
++	int			cap = 1024;
++	int			n = 0;
++	int			nnew = 0;
++	int			nled = 0;
++	int			budget;
++	int			upgraded = 0;
++	int			upnew = 0;
++	int			cut = 0;
++	long		noted = 0;
++	DrnavItem  *items = palloc(sizeof(DrnavItem) * cap);
++
++	while (BlockNumberIsValid(blkno))
++	{
++		Buffer		buf;
++		Page		page;
++		OffsetNumber maxoffno;
++		List	   *elements = NIL;
++		List	   *flags = NIL;
++		List	   *counts = NIL;
++		ListCell   *lc2,
++				   *lc3,
++				   *lc4;
++		MemoryContext oldCtx;
++
++		vacuum_delay_point();
++		oldCtx = MemoryContextSwitchTo(vacuumstate->tmpCtx);
++
++		buf = ReadBufferExtended(index, MAIN_FORKNUM, blkno, RBM_NORMAL, vacuumstate->bas);
++		LockBuffer(buf, BUFFER_LOCK_SHARE);
++		page = BufferGetPage(buf);
++		maxoffno = PageGetMaxOffsetNumber(page);
++		for (OffsetNumber offno = FirstOffsetNumber; offno <= maxoffno; offno = OffsetNumberNext(offno))
++		{
++			HnswElementTuple etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, offno));
++			HnswElement element;
++
++			uint32		cnt;
++
++			if (!HnswIsElementTuple(etup))
++				continue;
++			/* every element's notes are taken (cleared) here, this index's only */
++			cnt = DrnavTakeNote(index, blkno, offno, hnsw_drnav_payg_decay);
++			if (etup->deleted || !ItemPointerIsValid(&etup->heaptids[0]))
++				continue;
++			element = HnswInitElementFromBlock(blkno, offno);
++			HnswLoadElementFromTuple(element, etup, false, false);
++			elements = lappend(elements, element);
++			flags = lappend_int(flags, etup->unused == DRNAV_LEDGER_FLAG);
++			counts = lappend_int(counts, (int) Min(cnt, (uint32) PG_INT32_MAX));
++		}
++		blkno = HnswPageGetOpaque(page)->nextblkno;
++		UnlockReleaseBuffer(buf);
++
++		forthree(lc2, elements, lc3, flags, lc4, counts)
++		{
++			HnswElement element = (HnswElement) lfirst(lc2);
++			bool		led = lfirst_int(lc3);
++			bool		isnew = NeedsUpdated(vacuumstate, element);
++
++			if (!isnew && !led)
++				continue;
++			if (n == cap)
++			{
++				MemoryContextSwitchTo(oldCtx);
++				cap *= 2;
++				items = repalloc(items, sizeof(DrnavItem) * cap);
++				MemoryContextSwitchTo(vacuumstate->tmpCtx);
++			}
++			items[n].blkno = element->blkno;
++			items[n].offno = element->offno;
++			items[n].isnew = isnew;
++			items[n].ledger = led;
++			items[n].count = hnsw_drnav_payg_random ? (uint32) random() : (uint32) lfirst_int(lc4);
++			if (items[n].count > 0)
++				noted++;
++			nnew += isnew;
++			nled += led;
++			n++;
++		}
++		MemoryContextSwitchTo(oldCtx);
++		MemoryContextReset(vacuumstate->tmpCtx);
++	}
++
++	qsort(items, n, sizeof(DrnavItem), DrnavItemCmp);
++	budget = (int) (((long) nnew * hnsw_drnav_payg + 99) / 100);
++	if (hnsw_drnav_payg_blockorder)
++	{
++		int			k = Min(budget, n);
++
++		/* same chosen set, visited in page order: repairs first, then cuts */
++		qsort(items, k, sizeof(DrnavItem), DrnavItemBlkCmp);
++		qsort(items + k, n - k, sizeof(DrnavItem), DrnavItemBlkCmp);
++	}
++
++	for (int i = 0; i < n; i++)
++	{
++		MemoryContext oldCtx = MemoryContextSwitchTo(vacuumstate->tmpCtx);
++		DrnavItem  *it = &items[i];
++
++		if (i % 64 == 0)
++			vacuum_delay_point();
++
++		if (upgraded < budget)
++		{
++			HnswElement element = DrnavLoadForRepair(vacuumstate, it->blkno, it->offno);
++
++			if (element != NULL)
++			{
++				HnswElement entryPoint;
++				LOCKMODE	lockmode = ShareLock;
++
++				LockPage(index, HNSW_UPDATE_LOCK, lockmode);
++				entryPoint = HnswGetEntryPoint(index);
++				if (entryPoint == NULL || element->level > entryPoint->level)
++				{
++					UnlockPage(index, HNSW_UPDATE_LOCK, lockmode);
++					lockmode = ExclusiveLock;
++					LockPage(index, HNSW_UPDATE_LOCK, lockmode);
++					entryPoint = HnswGetEntryPoint(index);
++				}
++				RepairGraphElement(vacuumstate, element, entryPoint);
++				if (entryPoint == NULL || element->level > entryPoint->level)
++					HnswUpdateMetaPage(index, HNSW_UPDATE_ENTRY_GREATER, element, InvalidBlockNumber, MAIN_FORKNUM, false);
++				UnlockPage(index, HNSW_UPDATE_LOCK, lockmode);
++				if (it->ledger)
++					DrnavSetLedger(vacuumstate, it->blkno, it->offno, 0);
++				upgraded++;
++				upnew += it->isnew;
++			}
++		}
++		else if (it->isnew)
++		{
++			HnswElement element = HnswInitElementFromBlock(it->blkno, it->offno);
++			Buffer		buf = ReadBufferExtended(index, MAIN_FORKNUM, it->blkno, RBM_NORMAL, vacuumstate->bas);
++			Page		page;
++			HnswElementTuple etup;
++			bool		ok;
++
++			LockBuffer(buf, BUFFER_LOCK_SHARE);
++			page = BufferGetPage(buf);
++			etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, it->offno));
++			ok = HnswIsElementTuple(etup) && !etup->deleted;
++			if (ok)
++				HnswLoadElementFromTuple(element, etup, false, false);
++			UnlockReleaseBuffer(buf);
++			if (ok)
++			{
++				DrnavPrune(vacuumstate, element);
++				if (!it->ledger)
++					DrnavSetLedger(vacuumstate, it->blkno, it->offno, DRNAV_LEDGER_FLAG);
++				cut++;
++			}
++		}
++		MemoryContextSwitchTo(oldCtx);
++		MemoryContextReset(vacuumstate->tmpCtx);
++	}
++
++	elog(INFO, "drnav payg: new %d ledger %d noted %ld budget %d upgraded %d (new %d) cut %d (payg %d, policy %d, addonly %d, notes %s)",
++		 nnew, nled, noted, budget, upgraded, upnew, cut, hnsw_drnav_payg, hnsw_drnav_repair, hnsw_drnav_addonly,
++		 DrnavNotesReady() ? "shared" : "unavailable");
++	pfree(items);
++}
++
++/*
+  * Repair graph for all elements
+  */
+ static void
+@@ -389,9 +1169,19 @@
+ 	LockPage(index, HNSW_UPDATE_LOCK, ExclusiveLock);
+ 	UnlockPage(index, HNSW_UPDATE_LOCK, ExclusiveLock);
+ 
++	drnav_repaired = drnav_pruned = drnav_filled = drnav_local = drnav_fallback = 0;
++
+ 	/* Repair entry point first */
++	drnav_in_vacuum = true;
+ 	RepairGraphEntryPoint(vacuumstate);
+ 
++	if (hnsw_drnav_payg > 0)
++	{
++		DrnavPaygRepairGraph(vacuumstate);
++		drnav_in_vacuum = false;
++		return;
++	}
++
+ 	while (BlockNumberIsValid(blkno))
+ 	{
+ 		Buffer		buf;
+@@ -451,6 +1241,19 @@
+ 			if (!NeedsUpdated(vacuumstate, element))
+ 				continue;
+ 
++			if (hnsw_drnav_repair != 1 && hnsw_drnav_repair != 5 &&
++				(hnsw_drnav_repair == 0 || hnsw_drnav_repair == 3 ||
++				 DrnavCountDeleted(vacuumstate, element) < hnsw_drnav_repair_min))
++			{
++				if (hnsw_drnav_repair == 3 || hnsw_drnav_repair == 4 || hnsw_drnav_repair == 7)
++					DrnavPatch(vacuumstate, element);
++				else
++					DrnavPrune(vacuumstate, element);
++				drnav_pruned++;
++				continue;
++			}
++			drnav_repaired++;
++
+ 			/* Get a shared lock */
+ 			LockPage(index, HNSW_UPDATE_LOCK, lockmode);
+ 
+@@ -787,6 +1590,8 @@
+ 
+ 	/* Pass 2: Repair graph */
+ 	HnswBench("RepairGraph", RepairGraph(&vacuumstate));
++	drnav_in_vacuum = false;
++	elog(INFO, "drnav: repaired %ld pruned %ld filled %ld (policy %d, min %d, ef %d, backlinks %d) local %ld fallback %ld (expand %d, min_pool %d, min_live %d)", drnav_repaired, drnav_pruned, drnav_filled, hnsw_drnav_repair, hnsw_drnav_repair_min, hnsw_drnav_repair_ef, hnsw_drnav_backlinks, drnav_local, drnav_fallback, hnsw_drnav_expand, hnsw_drnav_min_pool, hnsw_drnav_min_live);
+ 
+ 	/* Passes 3 and 4: Confirm repaired and mark as deleted */
+ 	HnswBench("MarkDeleted", MarkDeleted(&vacuumstate));
