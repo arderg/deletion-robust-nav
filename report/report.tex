@@ -1,23 +1,16 @@
-\documentclass[10pt,twocolumn]{article}
-\usepackage[margin=0.75in]{geometry}
-\usepackage{graphicx,booktabs,amsmath,microtype,xcolor}
-\usepackage[hidelinks]{hyperref}
-\usepackage{titlesec}
-\titlespacing*{\section}{0pt}{8pt}{3pt}
-\titlespacing*{\subsection}{0pt}{6pt}{2pt}
-\setlength{\parskip}{1pt}
+\documentclass[sigconf,nonacm]{acmart} % sigconf = ACM SIG proceedings; 9pt is its default size
+\settopmatter{printacmref=false,printccs=false,printfolios=true}
+\usepackage{booktabs}
 \newcommand{\payg}{\textsc{payg}}
 
-\title{\vspace{-1.5em}Which Repairs Do Searches Need? Cleaning Up pgvector's HNSW Index After Deletes}
-\author{Alexandru Ardelean \quad CS50600 final report}
-\date{December 2026}
-
 \begin{document}
-\maketitle
+\title{Which Repairs Do Searches Need? Cleaning Up pgvector's HNSW Index After Deletes}
+\subtitle{CS50600 final report}
+\author{Alexandru Ardelean}
+\affiliation{\institution{KAIST}\city{Daejeon}\country{Republic of Korea}}
 
 %==========================================================================
 \begin{abstract}
-\vspace{-0.4em}
 Deleting rows from a PostgreSQL table with a pgvector HNSW index leaves holes in the graph,
 and VACUUM repairs every damaged node with a fresh graph search. A user report describes a
 10-hour VACUUM on a 20M-row table, and pgvector's README advises rebuilding the index instead.
@@ -33,6 +26,7 @@ repairs by traffic is no better than random order, in simulation and in PostgreS
 a few tenths even at 1M rows. What full
 repair buys comes from its breadth, not from the nodes searches use.
 \end{abstract}
+\maketitle
 
 %==========================================================================
 \section{Problem and motivation}
@@ -169,13 +163,14 @@ searches use. At a recall@10 above 99\%, the remaining differences between cheap
 reverse happens on SIFT+TD.
 
 \begin{table*}[t]\centering\small\setlength{\tabcolsep}{3pt}
-\input{table_pg.tex}
 \caption{Real PostgreSQL replays (mean of 3 seeds): total VACUUM time relative to stock pgvector, and
 recall@10 (\%) of trace searches at \texttt{ef\_search} 20. TD = takedown trace.}
+\input{table_pg.tex}
 \label{tab:pg}\end{table*}
 
 \begin{figure*}[t]\centering
 \includegraphics[width=0.72\textwidth]{fig_pg_cost_quality.png}
+\Description{Scatter plot of VACUUM time relative to stock pgvector (log scale) against recall@10. Cheap repair rules sit near one tenth of stock's time and a few tenths of a point below its recall; pay-as-you-go and its random-order control overlap.}
 \caption{Real PostgreSQL: VACUUM time relative to stock vs recall@10 at \texttt{ef\_search} 20 and 40,
 mean of 4 traces $\times$ 3 seeds. Blue: \payg{}; grey: the same budget in random order.}
 \label{fig:pg}\end{figure*}
@@ -193,10 +188,10 @@ In PostgreSQL, likewise, \payg{} and its random control give the same recall
 repaired matters much less than how many: the repair budget, not its target, sets the quality.
 
 \begin{table*}[t]\centering\small\setlength{\tabcolsep}{3pt}
-\input{table_sim.tex}
 \caption{Simulation (mean of 3 seeds): recall@10 (\%) in the worst VACUUM window, and at equal
 search work (interpolated on the $L$ sweep). \payg{} and its random control spend the same
 budget, 10\% of stock's repair work.}
+\input{table_sim.tex}
 \label{tab:sim}\end{table*}
 
 \subsection{Scale and overhead}
@@ -214,15 +209,15 @@ Search notes cost 1--3\% of throughput at 4--12 concurrent clients (16 vCPUs, ef
 3$\times$20\,s per setting; 6\% for a single client, where runs varied by $\pm$12\%).
 
 \begin{table}[t]\centering\small\setlength{\tabcolsep}{3pt}
-\input{table_scale.tex}
 \caption{Scale replays in PostgreSQL (SIFT: mean of 3 traces; osu!: one run): total VACUUM time (s) and recall@10 (\%) at ef 20 and 10.}
+\input{table_scale.tex}
 \label{tab:scale}\end{table}
 
 %==========================================================================
 \section{Limitations and conclusion}
 \textbf{What we learned.} (1)~pgvector's stock repair is where VACUUM time goes, and it buys
 little: 25--36$\times$ the time of just cutting dead links for at most one point of recall@10 at
-the production \texttt{ef\_search}. (2)~Cheap rules from the literature, implemented here inside
+the default \texttt{ef\_search}. (2)~Cheap rules from the literature, implemented here inside
 PostgreSQL's VACUUM for the first time to our knowledge, cut VACUUM time 8--16-fold for
 0.3--0.7 points at ef~20 (0.15--0.4 at ef~40), the gap growing with size; not repairing at all is not an option (${-}12$ points at
 ef~10). (3)~Our central hypothesis --- that repair should follow search traffic --- does not
@@ -243,7 +238,7 @@ FreshDiskANN/Greator borrow rule, keeping a search fallback for wiped-out areas:
 patch (the rules need no new state) that makes VACUUM 8--16 times cheaper; a slower background pass or a periodic \texttt{REINDEX} can
 recover the last half point where it matters.
 
-\begin{thebibliography}{99}\small\setlength{\itemsep}{0pt}
+\begin{thebibliography}{99}
 \bibitem{hnsw} Y.~Malkov, D.~Yashunin. Efficient and robust approximate nearest neighbor search using HNSW graphs. TPAMI 2020.
 \bibitem{freshdiskann} A.~Singh, S.~J.~Subramanya, R.~Krishnaswamy et al. FreshDiskANN: a fast and accurate graph-based ANN index for streaming similarity search. arXiv:2105.09613, 2021.
 \bibitem{greator} S.~Yu, S.~Lin, S.~Gong et al. A topology-aware localized update strategy for graph-based ANN index (Greator). arXiv:2503.00402, 2025.
