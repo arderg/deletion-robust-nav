@@ -201,12 +201,12 @@ budget, 10\% of stock's repair work.}
 
 \subsection{Scale and overhead}
 Table~\ref{tab:scale} replays a 1M-vector SIFT trace with takedowns (600K rows indexed up front)
-and all 480K osu! beatmaps (288K up front), one run each. Savings grow with size: Greator needs
-6--7\% of stock's VACUUM time, and a single stock VACUUM after a takedown took 452\,s. The
-recall gap grows too, to 0.5--0.7 points at ef~20 (0.2--0.4 at ef~40): at this size stock's
-repair also keeps refining the graph (its recall rises from 97.2 to 98.2 over the SIFT trace).
-Stock-quality repair of the hottest 25\% again buys about half the gap for 40\% of the time
-(SIFT: 97.32). Traffic order is worth most on SIFT~1M with takedowns, where we repeated the matched-budget
+on three traces, and all 480K osu! beatmaps (288K up front) once. Savings grow with size: Greator
+needs 6--8\% of stock's VACUUM time, and a single stock VACUUM after a takedown took 452\,s. The
+recall gap grows too, to 0.6 points at ef~20 (0.35--0.8 across SIFT traces; 0.3 at ef~40), and
+cheap rules now beat plain cutting by only 0.1--0.2: at this size stock's repair keeps refining
+the graph beyond its build. Stock-quality repair of the hottest 25\% again buys about half the
+gap for 40\% of the time (one SIFT trace: 97.32). Traffic order is worth most on SIFT~1M with takedowns, where we repeated the matched-budget
 pair on three traces: \payg{} beats its random control by 0.15 points at ef~20 (per trace
 0.33, 0.00, 0.12) and 0.4 at ef~10, and VACUUMs 10--24\% faster; on osu!~480K the
 difference is 0.05.
@@ -215,7 +215,7 @@ Search notes cost 1--3\% of throughput at 4--12 concurrent clients (16 vCPUs, ef
 
 \begin{table}[t]\centering\small\setlength{\tabcolsep}{3pt}
 \input{table_scale.tex}
-\caption{Scale replays in PostgreSQL (one run each): total VACUUM time (s) and recall@10 (\%) at ef 20 and 10.}
+\caption{Scale replays in PostgreSQL (SIFT: mean of 3 traces; osu!: one run): total VACUUM time (s) and recall@10 (\%) at ef 20 and 10.}
 \label{tab:scale}\end{table}
 
 %==========================================================================

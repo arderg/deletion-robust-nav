@@ -1,0 +1,6 @@
+sift1m_td_s1 stock
+sift1m_td_s2 stock
+sift1m_td_s1 greator
+sift1m_td_s2 greator
+sift1m_td_s1 cut
+sift1m_td_s2 cut

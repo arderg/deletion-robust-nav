@@ -1,0 +1,239 @@
+{
+ "args": {
+  "trace": "../results/trace_sift1m_td_s1.npz",
+  "strategy": "cut",
+  "ef": 20,
+  "eval_ef": "10,20,40,80",
+  "eval_every": 10,
+  "notes": "auto",
+  "host": "/home/drnavpg/run",
+  "port": 5440,
+  "dbname": "drnav",
+  "table": "",
+  "tag": "",
+  "limit_events": 0,
+  "prewarm": false,
+  "vacuum_verbose": false
+ },
+ "gucs": {
+  "drnav_repair": 0,
+  "drnav_repair_min": 1,
+  "drnav_repair_ef": 0,
+  "drnav_backlinks": 1,
+  "drnav_expand": 1,
+  "drnav_min_pool": 0,
+  "drnav_min_live": 0,
+  "drnav_payg": 0,
+  "drnav_addonly": "off",
+  "drnav_payg_random": "off",
+  "drnav_payg_decay": 0,
+  "drnav_payg_blockorder": "off"
+ },
+ "build_s": 104.49550093151629,
+ "rows": [
+  {
+   "vacuum": 1,
+   "vacuum_s": 3.9746719310060143,
+   "recall_trace": 0.9700115008625647,
+   "ms_per_query": 1.4925036648226473,
+   "ms_p95": 1.9491249695420265,
+   "eval": {
+    "10": [
+     0.9486486486486486,
+     1.1893846423971954
+    ],
+    "20": [
+     0.9700115008625647,
+     1.1392129513383118
+    ],
+    "40": [
+     0.9794422081656124,
+     1.7720665654157892
+    ],
+    "80": [
+     0.9879528464634848,
+     3.0584214509600294
+    ]
+   },
+   "insert_s": 16.498296330682933,
+   "delete_s": 0.728030139580369,
+   "index_bytes": 495558656,
+   "table_bytes": 352657408,
+   "live": 599644,
+   "drnav": [
+    "drnav: repaired 0 pruned 72278 filled 0 (policy 0, min 1, ef 0, backlinks 1) local 0 fallback 0 (expand 1, min_pool 0, min_live 0)"
+   ],
+   "wall_s": 904.848072852008
+  },
+  {
+   "vacuum": 2,
+   "vacuum_s": 3.657565062865615,
+   "recall_trace": 0.9704244031830239,
+   "ms_per_query": 1.437172465728723,
+   "ms_p95": 1.799255609512329,
+   "eval": {
+    "10": [
+     0.9512599469496021,
+     1.196931425694485
+    ],
+    "20": [
+     0.9704244031830239,
+     1.1177751336330721
+    ],
+    "40": [
+     0.9794761273209549,
+     1.786378793732142
+    ],
+    "80": [
+     0.9876989389920424,
+     3.0935443764853856
+    ]
+   },
+   "insert_s": 30.10701726656407,
+   "delete_s": 1.3096736995503306,
+   "index_bytes": 495558656,
+   "table_bytes": 352657408,
+   "live": 598159,
+   "drnav": [
+    "drnav: repaired 0 pruned 123579 filled 0 (policy 0, min 1, ef 0, backlinks 1) local 0 fallback 0 (expand 1, min_pool 0, min_live 0)"
+   ],
+   "wall_s": 1618.9882392631844
+  },
+  {
+   "vacuum": 3,
+   "vacuum_s": 4.523873925209045,
+   "recall_trace": 0.9696385542168675,
+   "ms_per_query": 1.3859360365087372,
+   "ms_p95": 1.7608915455639362,
+   "eval": {
+    "10": [
+     0.9499598393574297,
+     1.1023375172033367
+    ],
+    "20": [
+     0.9696385542168675,
+     1.0778177312638866
+    ],
+    "40": [
+     0.9790361445783132,
+     1.7268532744971623
+    ],
+    "80": [
+     0.9879919678714859,
+     3.006035423123214
+    ]
+   },
+   "insert_s": 40.926394779235125,
+   "delete_s": 1.7573092943057418,
+   "index_bytes": 495558656,
+   "table_bytes": 352657408,
+   "live": 595893,
+   "drnav": [
+    "drnav: repaired 0 pruned 173626 filled 0 (policy 0, min 1, ef 0, backlinks 1) local 0 fallback 0 (expand 1, min_pool 0, min_live 0)"
+   ],
+   "wall_s": 2205.5735153853893
+  },
+  {
+   "vacuum": 4,
+   "vacuum_s": 4.303066913969815,
+   "recall_trace": 0.0,
+   "ms_per_query": 1.3619931414723396,
+   "ms_p95": 1.3619931414723396,
+   "eval": {
+    "10": [
+     0.0,
+     0.0
+    ],
+    "20": [
+     0.0,
+     0.0
+    ],
+    "40": [
+     0.0,
+     0.0
+    ],
+    "80": [
+     0.0,
+     0.0
+    ]
+   },
+   "insert_s": 40.926394779235125,
+   "delete_s": 1.9635790642350912,
+   "index_bytes": 495558656,
+   "table_bytes": 352657408,
+   "live": 566099,
+   "drnav": [
+    "drnav: repaired 0 pruned 220123 filled 0 (policy 0, min 1, ef 0, backlinks 1) local 0 fallback 0 (expand 1, min_pool 0, min_live 0)"
+   ],
+   "wall_s": 2210.090172946453
+  },
+  {
+   "vacuum": 5,
+   "vacuum_s": 5.118852307088673,
+   "recall_trace": 0.9698637753683625,
+   "ms_per_query": 1.3888864090856106,
+   "ms_p95": 1.7811683006584642,
+   "eval": {
+    "10": [
+     0.9499582985821518,
+     1.2149642847430748
+    ],
+    "20": [
+     0.9698637753683625,
+     1.0738012732765494
+    ],
+    "40": [
+     0.9797331109257714,
+     1.7160102204606869
+    ],
+    "80": [
+     0.9886850152905199,
+     2.9524176966420703
+    ]
+   },
+   "insert_s": 54.799957231618464,
+   "delete_s": 2.6143362913280725,
+   "index_bytes": 495558656,
+   "table_bytes": 352657408,
+   "live": 565864,
+   "drnav": [
+    "drnav: repaired 0 pruned 252622 filled 0 (policy 0, min 1, ef 0, backlinks 1) local 0 fallback 0 (expand 1, min_pool 0, min_live 0)"
+   ],
+   "wall_s": 3083.5967478714883
+  },
+  {
+   "vacuum": 6,
+   "vacuum_s": 5.3773061372339725,
+   "recall_trace": 0.9699086161879895,
+   "ms_per_query": 1.3931922112896655,
+   "ms_p95": 1.7539737280458205,
+   "eval": {
+    "10": [
+     0.9484007832898173,
+     1.1438626620320327
+    ],
+    "20": [
+     0.9699086161879895,
+     1.092598193286196
+    ],
+    "40": [
+     0.9794386422976501,
+     1.7151130693441856
+    ],
+    "80": [
+     0.9877937336814622,
+     2.950211380202294
+    ]
+   },
+   "insert_s": 66.56934825424105,
+   "delete_s": 3.209672243334353,
+   "index_bytes": 495558656,
+   "table_bytes": 352657408,
+   "live": 565270,
+   "drnav": [
+    "drnav: repaired 0 pruned 279704 filled 0 (policy 0, min 1, ef 0, backlinks 1) local 0 fallback 0 (expand 1, min_pool 0, min_live 0)"
+   ],
+   "wall_s": 3837.0371919544414
+  }
+ ]
+}
